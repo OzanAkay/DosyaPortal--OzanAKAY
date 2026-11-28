@@ -1,10 +1,16 @@
 using DosyaPortali.Models;
+using DosyaPortali.Repositories;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddScoped(typeof(GenericRepository<>));
+builder.Services.AddScoped<UserRepository>();
+builder.Services.AddScoped<FolderRepository>();
+builder.Services.AddScoped<FileTypeRepository>();
+builder.Services.AddScoped<FileItemRepository>();
 
 builder.Services.AddDbContext<AppDbContext>(opt =>
 {
