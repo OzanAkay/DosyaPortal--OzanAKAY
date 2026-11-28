@@ -40,10 +40,16 @@ namespace DosyaPortali.Controllers
         [HttpPost]
         public async Task<IActionResult> AddUpdate(FileTypeModel model)
         {
-            if (!ModelState.IsValid)
+            if (string.IsNullOrEmpty(model.Name))
             {
                 _result.Status = false;
-                _result.Message = ModelState.Values.SelectMany(v => v.Errors).First().ErrorMessage;
+                _result.Message = "Tür Adı Giriniz!";
+                return Json(_result);
+            }
+            if (string.IsNullOrEmpty(model.Extension))
+            {
+                _result.Status = false;
+                _result.Message = "Uzantı Giriniz!";
                 return Json(_result);
             }
 
