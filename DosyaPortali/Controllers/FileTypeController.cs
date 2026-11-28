@@ -2,10 +2,12 @@ using AutoMapper;
 using DosyaPortali.Models;
 using DosyaPortali.Repositories;
 using DosyaPortali.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DosyaPortali.Controllers
 {
+    [Authorize(Roles = "Admin")]
     public class FileTypeController : Controller
     {
         private readonly FileTypeRepository _fileTypeRepository;

@@ -1,14 +1,17 @@
+using System.Security.Claims;
 using AspNetCoreHero.ToastNotification.Abstractions;
 using AutoMapper;
 using DosyaPortali.Models;
 using DosyaPortali.Repositories;
 using DosyaPortali.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.FileProviders;
 
 namespace DosyaPortali.Controllers
 {
+    [Authorize(Roles = "Admin")]
     public class FileItemController : Controller
     {
         private readonly FileItemRepository _fileItemRepository;
@@ -73,6 +76,8 @@ namespace DosyaPortali.Controllers
             await FolderList();
             if (!ModelState.IsValid)
             {
+                // Çok büyük dosyada (~28 MB üstü) form okunamaz, ModelState geçersiz olur
+                _notyf.Error("Dosya Yüklenemedi! Dosya Boyutunu Kontrol Ediniz.");
                 return View(model);
             }
             if (model.FolderId == 0)
@@ -122,7 +127,8 @@ namespace DosyaPortali.Controllers
             fileItem.Extension = extension;
             fileItem.Size = model.UploadFile.Length;
             fileItem.FolderId = model.FolderId;
-            fileItem.UserId = 1; // Aşama 8'de giriş yapan kullanıcıdan alınacak
+            // Dosyayı yükleyen, giriş yapan kullanıcıdır
+            fileItem.UserId = int.Parse(User.Claims.First(c => c.Type == ClaimTypes.NameIdentifier).Value);
             fileItem.IsActive = true;
             fileItem.Created = DateTime.Now;
             fileItem.Updated = DateTime.Now;

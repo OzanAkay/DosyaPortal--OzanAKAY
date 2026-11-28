@@ -1,8 +1,31 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+	ViewData["Title"] = "Ana Sayfa";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://docs.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="row">
+	<div class="col-md-8">
+		<div class="card">
+			<div class="card-header"><h3>Dosya Portalı'na Hoş Geldiniz</h3></div>
+			<div class="card-body">
+				@if (User.Identity.IsAuthenticated)
+				{
+					<p>Merhaba <b>@User.Identity.Name</b>, oturumunuz açık.</p>
+					@if (User.IsInRole("Admin"))
+					{
+						<a asp-controller="Admin" asp-action="Index" class="btn btn-primary">Yönetim Paneli</a>
+					}
+					else
+					{
+						<p class="text-muted">Üye arayüzü yakında eklenecektir.</p>
+					}
+				}
+				else
+				{
+					<p>Dosyalarınızı klasörlerde saklayın, yükleyin ve indirin.</p>
+					<a asp-action="Login" class="btn btn-primary">Giriş Yap</a>
+					<a asp-action="Register" class="btn btn-outline-primary">Kayıt Ol</a>
+				}
+			</div>
+		</div>
+	</div>
 </div>

@@ -3,6 +3,7 @@ using AspNetCoreHero.ToastNotification;
 using AspNetCoreHero.ToastNotification.Extensions;
 using DosyaPortali.Models;
 using DosyaPortali.Repositories;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 
@@ -28,6 +29,17 @@ builder.Services.AddNotyf(config =>
     config.IsDismissable = true;
     config.Position = NotyfPosition.BottomRight;
 });
+
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(opt =>
+    {
+        opt.Cookie.Name = "CookieAuthApp";
+        opt.ExpireTimeSpan = TimeSpan.FromDays(3);
+        opt.LoginPath = "/Home/Login";
+        opt.LogoutPath = "/Home/Logout";
+        opt.AccessDeniedPath = "/Home/AccessDenied";
+        opt.SlidingExpiration = false;
+    });
 
 builder.Services.AddSingleton<IFileProvider>(new PhysicalFileProvider(Directory.GetCurrentDirectory()));
 

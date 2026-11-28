@@ -1,12 +1,15 @@
+using System.Security.Claims;
 using AspNetCoreHero.ToastNotification.Abstractions;
 using AutoMapper;
 using DosyaPortali.Models;
 using DosyaPortali.Repositories;
 using DosyaPortali.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DosyaPortali.Controllers
 {
+    [Authorize(Roles = "Admin")]
     public class FolderController : Controller
     {
         private readonly FolderRepository _folderRepository;
@@ -53,7 +56,8 @@ namespace DosyaPortali.Controllers
             }
 
             var folder = _mapper.Map<Folder>(model);
-            folder.UserId = 1; // Aşama 8'de giriş yapan kullanıcıdan alınacak
+            // Klasörü oluşturan, giriş yapan kullanıcıdır
+            folder.UserId = int.Parse(User.Claims.First(c => c.Type == ClaimTypes.NameIdentifier).Value);
             folder.Created = DateTime.Now;
             folder.Updated = DateTime.Now;
             await _folderRepository.AddAsync(folder);

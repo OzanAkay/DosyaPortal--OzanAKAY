@@ -489,3 +489,7 @@ $RECYCLE.BIN/
 # Yuklenen dosyalar (yalniz klasor korunur)
 DosyaPortali/wwwroot/uploads/*
 !DosyaPortali/wwwroot/uploads/.gitkeep
+
+# Kayit fotograflari (yalniz varsayilan no-img.png korunur)
+DosyaPortali/wwwroot/userPhotos/*
+!DosyaPortali/wwwroot/userPhotos/no-img.png
