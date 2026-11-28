@@ -1,0 +1,56 @@
+@model RegisterModel
+
+<div class="row">
+	<div class="col-md-5">
+		<div class="card">
+			<div class="card-header"><h3>Profilim</h3></div>
+			<div class="card-body">
+				<form asp-action="Profile" method="post" enctype="multipart/form-data">
+
+					<div class="form-group">
+						<img src="~/userPhotos/@ViewBag.PhotoUrl" class="rounded-circle" style="width:80px;height:80px;object-fit:cover" />
+					</div>
+					<div class="form-group">
+						<label asp-for="FullName"></label>
+						<input asp-for="FullName" class="form-control" />
+						<span class="text-danger" asp-validation-for="FullName"></span>
+					</div>
+					<div class="form-group">
+						<label asp-for="UserName"></label>
+						<input asp-for="UserName" class="form-control" />
+						<span class="text-danger" asp-validation-for="UserName"></span>
+					</div>
+					<div class="form-group">
+						<label asp-for="Email"></label>
+						<input asp-for="Email" class="form-control" />
+						<span class="text-danger" asp-validation-for="Email"></span>
+					</div>
+					<div class="form-group">
+						<label asp-for="Password"></label>
+						<input asp-for="Password" type="password" class="form-control" />
+						<small class="form-text text-muted">Boş bırakılırsa parola değişmez.</small>
+						<span class="text-danger" asp-validation-for="Password"></span>
+					</div>
+					<div class="form-group">
+						<label asp-for="PasswordConfirm"></label>
+						<input asp-for="PasswordConfirm" type="password" class="form-control" />
+						<span class="text-danger" asp-validation-for="PasswordConfirm"></span>
+					</div>
+					<div class="form-group">
+						<label asp-for="PhotoFile"></label>
+						<input asp-for="PhotoFile" class="form-control-file" />
+						<small class="form-text text-muted">Seçilmezse mevcut fotoğraf kalır (.jpg, .png).</small>
+					</div>
+					<div class="form-group">
+						<input type="submit" value="Kaydet" class="btn btn-outline-primary" />
+						<a asp-controller="Admin" asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+					</div>
+
+				</form>
+			</div>
+		</div>
+	</div>
+</div>
+@section Scripts {
+	<partial name="_ValidationScriptsPartial" />
+}
