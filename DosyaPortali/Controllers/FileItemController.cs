@@ -1,0 +1,181 @@
+using AspNetCoreHero.ToastNotification.Abstractions;
+using AutoMapper;
+using DosyaPortali.Models;
+using DosyaPortali.Repositories;
+using DosyaPortali.ViewModels;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.Extensions.FileProviders;
+
+namespace DosyaPortali.Controllers
+{
+    public class FileItemController : Controller
+    {
+        private readonly FileItemRepository _fileItemRepository;
+        private readonly FolderRepository _folderRepository;
+        private readonly FileTypeRepository _fileTypeRepository;
+        private readonly IMapper _mapper;
+        private readonly INotyfService _notyf;
+        private readonly IFileProvider _fileProvider;
+        private readonly IConfiguration _config;
+
+        public FileItemController(FileItemRepository fileItemRepository, FolderRepository folderRepository, FileTypeRepository fileTypeRepository, IMapper mapper, INotyfService notyf, IFileProvider fileProvider, IConfiguration config)
+        {
+            _fileItemRepository = fileItemRepository;
+            _folderRepository = folderRepository;
+            _fileTypeRepository = fileTypeRepository;
+            _mapper = mapper;
+            _notyf = notyf;
+            _fileProvider = fileProvider;
+            _config = config;
+        }
+
+        // Klasör dropdown'unu doldurur (hata durumunda form tekrar açılırken de gerekir)
+        private async Task FolderList()
+        {
+            var folders = await _folderRepository.GetAllAsync();
+            ViewBag.Folders = folders.Select(x => new SelectListItem
+            {
+                Text = x.Name,
+                Value = x.Id.ToString()
+            }).ToList();
+        }
+
+        // wwwroot/uploads klasörünün diskteki yolu
+        private string UploadsPath()
+        {
+            var rootFolder = _fileProvider.GetDirectoryContents("wwwroot");
+            return rootFolder.First(x => x.Name == "uploads").PhysicalPath;
+        }
+
+        public async Task<IActionResult> Index()
+        {
+            var fileItems = await _fileItemRepository.GetAllAsync();
+            var fileItemModels = _mapper.Map<List<FileItemModel>>(fileItems);
+
+            foreach (var fileItem in fileItemModels)
+            {
+                var folder = await _folderRepository.GetByIdAsync(fileItem.FolderId);
+                fileItem.FolderName = folder.Name;
+            }
+            return View(fileItemModels);
+        }
+
+        public async Task<IActionResult> Add()
+        {
+            await FolderList();
+            return View();
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Add(FileItemModel model)
+        {
+            await FolderList();
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+            if (model.FolderId == 0)
+            {
+                _notyf.Error("Klasör Seçiniz!");
+                return View(model);
+            }
+            if (model.UploadFile == null)
+            {
+                _notyf.Error("Yüklenecek Dosyayı Seçiniz!");
+                return View(model);
+            }
+
+            // Uzantı FileTypes tablosunda var ve izinli (aktif) mi?
+            var extension = Path.GetExtension(model.UploadFile.FileName).ToLower();
+            if (_fileTypeRepository.Where(s => s.Extension == extension && s.IsActive).Count() == 0)
+            {
+                _notyf.Error("Bu Dosya Türüne İzin Verilmiyor! (" + extension + ")");
+                return View(model);
+            }
+
+            // Boyut sınırı appsettings'ten okunur (MB)
+            var maxSizeMB = _config.GetValue<int>("AppSettings:MaxFileSizeMB");
+            if (model.UploadFile.Length > maxSizeMB * 1024L * 1024L)
+            {
+                _notyf.Error("Dosya Boyutu " + maxSizeMB + " MB'ı Aşamaz!");
+                return View(model);
+            }
+
+            // Ad boş bırakılmışsa yüklenen dosyanın adı (uzantısız) kullanılır
+            if (string.IsNullOrWhiteSpace(model.Name))
+            {
+                model.Name = Path.GetFileNameWithoutExtension(model.UploadFile.FileName);
+            }
+
+            // Dosyayı Guid adla wwwroot/uploads'a kaydet
+            var filename = Guid.NewGuid().ToString() + extension;
+            var filePath = Path.Combine(UploadsPath(), filename);
+            using (var stream = new FileStream(filePath, FileMode.Create))
+            {
+                model.UploadFile.CopyTo(stream);
+            }
+
+            var fileItem = new FileItem();
+            fileItem.Name = model.Name;
+            fileItem.FileUrl = filename;
+            fileItem.Extension = extension;
+            fileItem.Size = model.UploadFile.Length;
+            fileItem.FolderId = model.FolderId;
+            fileItem.UserId = 1; // Aşama 8'de giriş yapan kullanıcıdan alınacak
+            fileItem.IsActive = true;
+            fileItem.Created = DateTime.Now;
+            fileItem.Updated = DateTime.Now;
+            await _fileItemRepository.AddAsync(fileItem);
+            _notyf.Success("Dosya Yüklendi.");
+            return RedirectToAction("Index");
+        }
+
+        public async Task<IActionResult> Update(int id)
+        {
+            var fileItem = await _fileItemRepository.GetByIdAsync(id);
+            var fileItemModel = _mapper.Map<FileItemModel>(fileItem);
+            await FolderList();
+            return View(fileItemModel);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Update(FileItemModel model)
+        {
+            var fileItem = await _fileItemRepository.GetByIdAsync(model.Id);
+            // Ad boş gelirse eski ad korunur
+            if (!string.IsNullOrWhiteSpace(model.Name))
+            {
+                fileItem.Name = model.Name;
+            }
+            fileItem.FolderId = model.FolderId;
+            fileItem.Updated = DateTime.Now;
+            await _fileItemRepository.UpdateAsync(fileItem);
+            _notyf.Success("Dosya Güncellendi.");
+            return RedirectToAction("Index");
+        }
+
+        public async Task<IActionResult> Delete(int id)
+        {
+            var fileItem = await _fileItemRepository.GetByIdAsync(id);
+            var fileItemModel = _mapper.Map<FileItemModel>(fileItem);
+            return View(fileItemModel);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Delete(FileItemModel model)
+        {
+            var fileItem = await _fileItemRepository.GetByIdAsync(model.Id);
+            await _fileItemRepository.DeleteAsync(model.Id);
+
+            // Diskteki dosyayı da sil
+            var filePath = Path.Combine(UploadsPath(), fileItem.FileUrl);
+            if (System.IO.File.Exists(filePath))
+            {
+                System.IO.File.Delete(filePath);
+            }
+            _notyf.Success("Dosya Silindi.");
+            return RedirectToAction("Index");
+        }
+    }
+}

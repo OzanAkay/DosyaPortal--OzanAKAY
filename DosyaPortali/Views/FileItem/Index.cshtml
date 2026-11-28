@@ -1,0 +1,45 @@
+@model List<FileItemModel>
+
+<div class="row">
+	<div class="col-md-12">
+		<div class="card">
+			<div class="card-header"><h3>Dosyalar</h3></div>
+			<div class="card-body">
+				<a asp-action="Add" class="btn btn-outline-primary mb-3">Dosya Yükle</a>
+				<table class="table table-hover">
+					<thead>
+						<tr>
+							<th>Id</th>
+							<th>Adı</th>
+							<th>Klasör</th>
+							<th>Boyut</th>
+							<th>Yüklenme Tarihi</th>
+							<th>İndir</th>
+							<th>Düzenle - Sil</th>
+						</tr>
+					</thead>
+					<tbody>
+						@foreach (var fileItem in Model)
+						{
+							<tr>
+								<td>@fileItem.Id</td>
+								<td>@fileItem.Name@fileItem.Extension</td>
+								<td>@fileItem.FolderName</td>
+								<td>@(fileItem.Size >= 1048576 ? (fileItem.Size / 1048576.0).ToString("0.0") + " MB" : (fileItem.Size / 1024.0).ToString("0.0") + " KB")</td>
+								<td>@fileItem.Created.ToString("dd.MM.yyyy HH:mm")</td>
+								<td>
+									<a href="~/uploads/@fileItem.FileUrl" download="@(fileItem.Name + fileItem.Extension)" class="btn btn-outline-success">İndir</a>
+								</td>
+								<td>
+									<a asp-action="Update" asp-route-id="@fileItem.Id" class="btn btn-outline-primary">Düzenle</a>
+									<a asp-action="Delete" asp-route-id="@fileItem.Id" class="btn btn-outline-danger">Sil</a>
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+			<div class="card-footer">Toplam Dosya Sayısı : @Model.Count</div>
+		</div>
+	</div>
+</div>

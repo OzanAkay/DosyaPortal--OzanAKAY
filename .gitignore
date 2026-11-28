@@ -485,3 +485,7 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Yuklenen dosyalar (yalniz klasor korunur)
+DosyaPortali/wwwroot/uploads/*
+!DosyaPortali/wwwroot/uploads/.gitkeep
