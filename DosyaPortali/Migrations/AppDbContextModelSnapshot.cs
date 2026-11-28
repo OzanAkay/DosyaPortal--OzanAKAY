@@ -73,7 +73,54 @@ namespace DosyaPortali.Migrations
 
                     b.HasIndex("FolderId");
 
-                    b.ToTable("FileItems");
+                    b.ToTable("FileItems", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Created = new DateTime(2026, 11, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Extension = ".pdf",
+                            FileUrl = "3447f431-0750-4050-9206-8103b7f7e761.pdf",
+                            FolderId = 1,
+                            IsActive = true,
+                            IsDeleted = false,
+                            IsStarred = false,
+                            Name = "ASP.NET Core MVC Notları",
+                            Size = 52136L,
+                            Updated = new DateTime(2026, 11, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            UserId = 1
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Created = new DateTime(2026, 11, 2, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Extension = ".txt",
+                            FileUrl = "8f52a7c5-e465-4d31-be24-a5326610b304.txt",
+                            FolderId = 2,
+                            IsActive = true,
+                            IsDeleted = false,
+                            IsStarred = false,
+                            Name = "Vize Proje Plani",
+                            Size = 684L,
+                            Updated = new DateTime(2026, 11, 2, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            UserId = 1
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Created = new DateTime(2026, 11, 3, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Extension = ".png",
+                            FileUrl = "70f3bac3-8662-4e0a-9a60-f182178d95f6.png",
+                            FolderId = 3,
+                            IsActive = true,
+                            IsDeleted = false,
+                            IsStarred = false,
+                            Name = "Portal Logosu",
+                            Size = 1095L,
+                            Updated = new DateTime(2026, 11, 3, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            UserId = 1
+                        });
                 });
 
             modelBuilder.Entity("DosyaPortali.Models.FileType", b =>
@@ -103,7 +150,7 @@ namespace DosyaPortali.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("FileTypes");
+                    b.ToTable("FileTypes", (string)null);
 
                     b.HasData(
                         new
@@ -215,7 +262,7 @@ namespace DosyaPortali.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Folders");
+                    b.ToTable("Folders", (string)null);
 
                     b.HasData(
                         new
@@ -290,7 +337,7 @@ namespace DosyaPortali.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Users");
+                    b.ToTable("Users", (string)null);
 
                     b.HasData(
                         new

@@ -30,6 +30,13 @@ namespace DosyaPortali.Models
                 new FileType() { Id = 8, Name = "ZIP Arşivi", Extension = ".zip", IsActive = true, Created = new DateTime(2026, 11, 1), Updated = new DateTime(2026, 11, 1) },
                 new FileType() { Id = 9, Name = "Çalıştırılabilir Dosya", Extension = ".exe", IsActive = false, Created = new DateTime(2026, 11, 1), Updated = new DateTime(2026, 11, 1) }
             );
+
+            // Örnek dosyalar: wwwroot/uploads içinde FileUrl adlı dosyalar vardır, Size gerçek bayt sayısıdır
+            modelBuilder.Entity<FileItem>().HasData(
+                new FileItem() { Id = 1, Name = "ASP.NET Core MVC Notları", FileUrl = "3447f431-0750-4050-9206-8103b7f7e761.pdf", Extension = ".pdf", Size = 52136, FolderId = 1, UserId = 1, IsActive = true, Created = new DateTime(2026, 11, 1), Updated = new DateTime(2026, 11, 1) },
+                new FileItem() { Id = 2, Name = "Vize Proje Plani", FileUrl = "8f52a7c5-e465-4d31-be24-a5326610b304.txt", Extension = ".txt", Size = 684, FolderId = 2, UserId = 1, IsActive = true, Created = new DateTime(2026, 11, 2), Updated = new DateTime(2026, 11, 2) },
+                new FileItem() { Id = 3, Name = "Portal Logosu", FileUrl = "70f3bac3-8662-4e0a-9a60-f182178d95f6.png", Extension = ".png", Size = 1095, FolderId = 3, UserId = 1, IsActive = true, Created = new DateTime(2026, 11, 3), Updated = new DateTime(2026, 11, 3) }
+            );
         }
     }
 }

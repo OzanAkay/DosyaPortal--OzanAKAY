@@ -1,0 +1,14 @@
+DOSYA YÖNETİM PORTALI - VİZE PROJE PLANI
+
+Proje   : İnternet Programcılığı I vize projesi
+Konu    : Dosya Yönetim Portalı (Drive / Dropbox benzeri)
+Teknoloji: ASP.NET Core MVC (.NET 7), SQL Server, Code-First, Repository deseni
+
+Amaç: Üyelerin dosyalarını klasörlerde saklayabildiği, yükleyip indirebildiği
+ve yöneticinin üyeleri, klasörleri ve izinli dosya türlerini yönettiği bir portal.
+
+Yapılacaklar:
+- Yönetici paneli (SB Admin teması) ve üyelik sistemi
+- Klasör, dosya ve dosya türü yönetimi (dosya türlerinde AJAX)
+- Dosya yükleme / indirme, boyut ve tür kontrolü
+- Dashboard: üye, klasör, dosya sayısı ve kullanılan alan

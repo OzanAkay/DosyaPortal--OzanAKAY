@@ -1,0 +1,2 @@
+# Yüklenen ve örnek dosyalar bayt bayt korunur (satır sonu dönüşümü yapılmaz, Size değeri tutsun)
+DosyaPortali/wwwroot/uploads/* -text
