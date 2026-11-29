@@ -168,6 +168,12 @@ namespace DosyaPortali.Controllers
         public async Task<IActionResult> Delete(UserModel model)
         {
             var user = await _userRepository.GetByIdAsync(model.Id);
+            // Kayıt daha önce silinmişse (çift tıklama vb.) hata verme
+            if (user == null)
+            {
+                _notyf.Error("Kayıt Bulunamadı!");
+                return RedirectToAction("Index");
+            }
 
             if (user.Role == "Admin")
             {

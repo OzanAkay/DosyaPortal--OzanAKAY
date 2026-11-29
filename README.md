@@ -71,7 +71,7 @@ Gereksinimler: Visual Studio 2022, .NET 7, SQL Server.
    Update-Database
    ```
    Veritabanı oluşur, tablolar ve örnek veriler eklenir.
-5. F5 ile çalıştırın.
+5. Ctrl+F5 (Start Without Debugging) ile çalıştırın.
 
 "Tablo yok" gibi bir hata alırsanız veritabanını sıfırlayıp yeniden kurun:
 ```

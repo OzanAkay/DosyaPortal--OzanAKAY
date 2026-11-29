@@ -172,6 +172,12 @@ namespace DosyaPortali.Controllers
         public async Task<IActionResult> Delete(FileItemModel model)
         {
             var fileItem = await _fileItemRepository.GetByIdAsync(model.Id);
+            // Kayıt daha önce silinmişse (çift tıklama vb.) hata verme
+            if (fileItem == null)
+            {
+                _notyf.Error("Kayıt Bulunamadı!");
+                return RedirectToAction("Index");
+            }
             await _fileItemRepository.DeleteAsync(model.Id);
 
             // Diskteki dosyayı da sil

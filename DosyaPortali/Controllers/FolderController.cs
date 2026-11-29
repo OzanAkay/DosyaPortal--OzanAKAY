@@ -105,6 +105,14 @@ namespace DosyaPortali.Controllers
         [HttpPost]
         public async Task<IActionResult> Delete(FolderModel model)
         {
+            // Kayıt daha önce silinmişse (çift tıklama vb.) hata verme
+            var folder = await _folderRepository.GetByIdAsync(model.Id);
+            if (folder == null)
+            {
+                _notyf.Error("Kayıt Bulunamadı!");
+                return RedirectToAction("Index");
+            }
+
             // İçinde dosya olan klasör silinmez
             if (_fileItemRepository.Where(s => s.FolderId == model.Id).Count() > 0)
             {
