@@ -1,0 +1,103 @@
+@model FileItemModel?
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+
+    <title>Paylaşılan Dosya - Dosya Portalı</title>
+
+    <!-- Custom fonts for this template-->
+    <link href="~/sbadmin/vendor/fontawesome-free/css/all.min.css" rel="stylesheet" type="text/css">
+    <link href="https://fonts.googleapis.com/css?family=Nunito:200,200i,300,300i,400,400i,600,600i,700,700i,800,800i,900,900i"
+          rel="stylesheet">
+
+    <!-- Custom styles for this template-->
+    <link href="~/sbadmin/css/sb-admin-2.min.css" rel="stylesheet">
+
+</head>
+
+<body class="bg-white">
+
+    <!-- Üst menü -->
+    <nav class="navbar navbar-expand navbar-light bg-white shadow">
+        <div class="container">
+            <a class="navbar-brand font-weight-bold text-primary" asp-controller="Home" asp-action="Index">
+                <i class="fas fa-folder-open mr-1"></i> Dosya Portalı
+            </a>
+            <div class="ml-auto">
+                @if (User.Identity.IsAuthenticated)
+                {
+                    <span class="mr-2 text-gray-600 small d-none d-md-inline">@User.Identity.Name</span>
+                    <a asp-controller="Home" asp-action="Logout" class="btn btn-outline-secondary btn-sm">Oturumu Kapat</a>
+                }
+                else
+                {
+                    <a asp-controller="Home" asp-action="Login" class="btn btn-outline-primary btn-sm">Giriş Yap</a>
+                    <a asp-controller="Home" asp-action="Register" class="btn btn-primary btn-sm">Kayıt Ol</a>
+                }
+            </div>
+        </div>
+    </nav>
+
+    <!-- Başlık -->
+    <div class="bg-gradient-primary text-white py-5">
+        <div class="container py-2 text-center">
+            <h1 class="h2 font-weight-bold mb-0"><i class="fas fa-share-alt mr-2"></i>Paylaşılan Dosya</h1>
+        </div>
+    </div>
+
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-6">
+                @if (Model == null)
+                {
+                    <div class="card border-left-danger shadow">
+                        <div class="card-body text-center">
+                            <div class="text-danger mb-3"><i class="fas fa-unlink fa-3x"></i></div>
+                            <div class="h5 font-weight-bold text-gray-800">Bağlantı geçersiz veya kaldırılmış.</div>
+                            <p class="text-gray-600 mb-0">Dosyanın sahibi paylaşımı kaldırmış ya da dosyayı silmiş olabilir.</p>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="card border-left-success shadow">
+                        <div class="card-body text-center">
+                            <div class="text-success mb-3"><i class="fas fa-file-alt fa-3x"></i></div>
+                            <div class="h5 font-weight-bold text-gray-800">@(Model.Name + Model.Extension)</div>
+                            <p class="text-gray-600">
+                                Boyut: @(Model.Size >= 1048576 ? (Model.Size / 1048576.0).ToString("0.0") + " MB" : (Model.Size / 1024.0).ToString("0.0") + " KB")
+                                <br />Paylaşan: @Model.OwnerName
+                            </p>
+                            <a href="~/uploads/@Model.FileUrl" download="@(Model.Name + Model.Extension)" class="btn btn-success btn-lg"><i class="fas fa-download mr-1"></i> İndir</a>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Alt bilgi -->
+    <footer class="sticky-footer bg-light">
+        <div class="container my-auto">
+            <div class="copyright text-center my-auto">
+                <span>Telif Hakkı &copy; Dosya Portalı 2026</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap core JavaScript-->
+    <script src="~/sbadmin/vendor/jquery/jquery.min.js"></script>
+    <script src="~/sbadmin/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+    @await Component.InvokeAsync("Notyf")
+</body>
+
+</html>

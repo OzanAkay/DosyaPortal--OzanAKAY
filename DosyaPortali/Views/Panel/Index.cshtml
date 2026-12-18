@@ -71,13 +71,30 @@
 						@foreach (var fileItem in Model)
 						{
 							<tr>
-								<td>@fileItem.Name@fileItem.Extension</td>
+								<td>
+									@fileItem.Name@fileItem.Extension
+									@if (fileItem.ShareToken != null)
+									{
+										var shareLink = Url.Action("Share", "Home", new { id = fileItem.ShareToken }, Context.Request.Scheme);
+										<span class="badge badge-info ml-1">paylaşılıyor</span>
+										<div class="input-group input-group-sm mt-1">
+											<input type="text" class="form-control" value="@shareLink" readonly />
+											<div class="input-group-append">
+												<button type="button" class="btn btn-outline-secondary btn-copy" data-link="@shareLink">Kopyala</button>
+											</div>
+										</div>
+									}
+								</td>
 								<td>@fileItem.FolderName</td>
 								<td>@(fileItem.Size >= 1048576 ? (fileItem.Size / 1048576.0).ToString("0.0") + " MB" : (fileItem.Size / 1024.0).ToString("0.0") + " KB")</td>
 								<td>@fileItem.Created.ToString("dd.MM.yyyy HH:mm")</td>
 								<td>
 									<a href="~/uploads/@fileItem.FileUrl" download="@(fileItem.Name + fileItem.Extension)" class="btn btn-outline-success btn-sm">İndir</a>
 									<a asp-action="Rename" asp-route-id="@fileItem.Id" class="btn btn-outline-primary btn-sm">Yeniden Adlandır</a>
+									<form asp-action="ShareLink" asp-route-id="@fileItem.Id" method="post" class="d-inline">
+										<input type="submit" value="@(fileItem.ShareToken == null ? "Link" : "Linki Kaldır")" class="btn btn-outline-info btn-sm" />
+									</form>
+									<a asp-action="ShareUser" asp-route-id="@fileItem.Id" class="btn btn-outline-info btn-sm">Paylaş</a>
 									<form asp-action="Trash" asp-route-id="@fileItem.Id" method="post" class="d-inline">
 										<input type="submit" value="Çöpe At" class="btn btn-outline-danger btn-sm" />
 									</form>
@@ -91,3 +108,14 @@
 		</div>
 	</div>
 </div>
+@section Scripts {
+	<script>
+		// Paylaşım linkini panoya kopyalar (https veya localhost'ta çalışır)
+		$(".btn-copy").click(function () {
+			var button = $(this);
+			navigator.clipboard.writeText(button.data("link"));
+			button.text("Kopyalandı");
+			setTimeout(function () { button.text("Kopyala"); }, 2000);
+		});
+	</script>
+}

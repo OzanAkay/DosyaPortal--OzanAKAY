@@ -18,17 +18,19 @@ namespace DosyaPortali.Controllers
         private readonly FileItemRepository _fileItemRepository;
         private readonly FolderRepository _folderRepository;
         private readonly FileTypeRepository _fileTypeRepository;
+        private readonly SharedFileRepository _sharedFileRepository;
         private readonly IMapper _mapper;
         private readonly INotyfService _notyf;
         private readonly UserManager<AppUser> _userManager;
         private readonly IFileProvider _fileProvider;
         private readonly IConfiguration _config;
 
-        public PanelController(FileItemRepository fileItemRepository, FolderRepository folderRepository, FileTypeRepository fileTypeRepository, IMapper mapper, INotyfService notyf, UserManager<AppUser> userManager, IFileProvider fileProvider, IConfiguration config)
+        public PanelController(FileItemRepository fileItemRepository, FolderRepository folderRepository, FileTypeRepository fileTypeRepository, SharedFileRepository sharedFileRepository, IMapper mapper, INotyfService notyf, UserManager<AppUser> userManager, IFileProvider fileProvider, IConfiguration config)
         {
             _fileItemRepository = fileItemRepository;
             _folderRepository = folderRepository;
             _fileTypeRepository = fileTypeRepository;
+            _sharedFileRepository = sharedFileRepository;
             _mapper = mapper;
             _notyf = notyf;
             _userManager = userManager;
@@ -434,6 +436,150 @@ namespace DosyaPortali.Controllers
             }
             _notyf.Success("Dosya Kalıcı Olarak Silindi.");
             return RedirectToAction("TrashList");
+        }
+
+        // Paylaşım linki: token yoksa üretir, varsa kaldırır (/Home/Share/{token})
+        [HttpPost]
+        public async Task<IActionResult> ShareLink(int id)
+        {
+            var fileItem = await _fileItemRepository.GetByIdAsync(id);
+            if (fileItem == null || fileItem.UserId != CurrentUserId() || fileItem.IsDeleted)
+            {
+                return NoPermission();
+            }
+            if (fileItem.ShareToken == null)
+            {
+                fileItem.ShareToken = Guid.NewGuid().ToString();
+                _notyf.Success("Paylaşım Linki Oluşturuldu.");
+            }
+            else
+            {
+                fileItem.ShareToken = null;
+                _notyf.Success("Paylaşım Linki Kaldırıldı.");
+            }
+            fileItem.Updated = DateTime.Now;
+            await _fileItemRepository.UpdateAsync(fileItem);
+            return RedirectToAction("Index", new { folderId = fileItem.FolderId });
+        }
+
+        // Dosyanın mevcut paylaşımlarını (kime paylaşıldığı) ViewBag'e koyar
+        private async Task ShareList(FileItem fileItem)
+        {
+            var sharedFiles = _sharedFileRepository.Where(s => s.FileItemId == fileItem.Id).ToList();
+            var sharedFileModels = _mapper.Map<List<SharedFileModel>>(sharedFiles);
+            foreach (var sharedFileModel in sharedFileModels)
+            {
+                var user = await _userManager.FindByIdAsync(sharedFileModel.UserId);
+                sharedFileModel.UserName = user.UserName;
+                sharedFileModel.FullName = user.FullName;
+            }
+            ViewBag.Shares = sharedFileModels;
+            ViewBag.FileName = fileItem.Name + fileItem.Extension;
+        }
+
+        public async Task<IActionResult> ShareUser(int id)
+        {
+            var fileItem = await _fileItemRepository.GetByIdAsync(id);
+            if (fileItem == null || fileItem.UserId != CurrentUserId() || fileItem.IsDeleted)
+            {
+                return NoPermission();
+            }
+            await ShareList(fileItem);
+            QuotaInfo();
+            return View(new SharedFileModel { FileItemId = id });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ShareUser(SharedFileModel model)
+        {
+            var fileItem = await _fileItemRepository.GetByIdAsync(model.FileItemId);
+            if (fileItem == null || fileItem.UserId != CurrentUserId() || fileItem.IsDeleted)
+            {
+                return NoPermission();
+            }
+            await ShareList(fileItem);
+            QuotaInfo();
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
+            // Kişi önce kullanıcı adıyla, bulunamazsa e-postayla aranır
+            var user = await _userManager.FindByNameAsync(model.UserName);
+            if (user == null)
+            {
+                user = await _userManager.FindByEmailAsync(model.UserName);
+            }
+            if (user == null)
+            {
+                _notyf.Error("Kullanıcı Bulunamadı!");
+                return View(model);
+            }
+            if (user.Id == CurrentUserId())
+            {
+                _notyf.Error("Dosyayı Kendinizle Paylaşamazsınız!");
+                return View(model);
+            }
+            if (_sharedFileRepository.Where(s => s.FileItemId == fileItem.Id && s.UserId == user.Id).Count() > 0)
+            {
+                _notyf.Error("Dosya Bu Kullanıcıyla Zaten Paylaşılmış!");
+                return View(model);
+            }
+
+            var sharedFile = new SharedFile();
+            sharedFile.FileItemId = fileItem.Id;
+            sharedFile.UserId = user.Id;
+            sharedFile.IsActive = true;
+            sharedFile.Created = DateTime.Now;
+            sharedFile.Updated = DateTime.Now;
+            await _sharedFileRepository.AddAsync(sharedFile);
+            _notyf.Success("Dosya " + user.UserName + " ile Paylaşıldı.");
+            return RedirectToAction("ShareUser", new { id = fileItem.Id });
+        }
+
+        // Paylaşımı kaldır: yalnız dosyanın sahibi kaldırabilir
+        [HttpPost]
+        public async Task<IActionResult> ShareRemove(int id)
+        {
+            var sharedFile = await _sharedFileRepository.GetByIdAsync(id);
+            if (sharedFile == null)
+            {
+                return NoPermission();
+            }
+            var fileItem = await _fileItemRepository.GetByIdAsync(sharedFile.FileItemId);
+            if (fileItem.UserId != CurrentUserId())
+            {
+                return NoPermission();
+            }
+            await _sharedFileRepository.DeleteAsync(id);
+            _notyf.Success("Paylaşım Kaldırıldı.");
+            return RedirectToAction("ShareUser", new { id = fileItem.Id });
+        }
+
+        // Benimle Paylaşılanlar: çöpteki dosyalar görünmez, sadece indirilebilir
+        public async Task<IActionResult> SharedWithMe()
+        {
+            var userId = CurrentUserId();
+            var sharedFiles = _sharedFileRepository.Where(s => s.UserId == userId).ToList();
+            var sharedFileModels = new List<SharedFileModel>();
+            foreach (var sharedFile in sharedFiles)
+            {
+                var fileItem = await _fileItemRepository.GetByIdAsync(sharedFile.FileItemId);
+                if (fileItem.IsDeleted)
+                {
+                    continue;
+                }
+                var owner = await _userManager.FindByIdAsync(fileItem.UserId);
+                var sharedFileModel = _mapper.Map<SharedFileModel>(sharedFile);
+                sharedFileModel.FileName = fileItem.Name;
+                sharedFileModel.Extension = fileItem.Extension;
+                sharedFileModel.FileUrl = fileItem.FileUrl;
+                sharedFileModel.Size = fileItem.Size;
+                sharedFileModel.OwnerName = owner.FullName;
+                sharedFileModels.Add(sharedFileModel);
+            }
+            QuotaInfo();
+            return View(sharedFileModels);
         }
     }
 }

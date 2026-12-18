@@ -14,6 +14,7 @@ namespace DosyaPortali.Mapping
             CreateMap<Folder, FolderModel>().ReverseMap();
             CreateMap<FileType, FileTypeModel>().ReverseMap();
             CreateMap<FileItem, FileItemModel>().ReverseMap();
+            CreateMap<SharedFile, SharedFileModel>().ReverseMap();
         }
     }
 }

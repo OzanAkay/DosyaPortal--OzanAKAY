@@ -26,6 +26,9 @@ namespace DosyaPortali.ViewModels
         [Display(Name = "Sahibi")]
         public string? OwnerName { get; set; }
 
+        // Paylaşım linki (boşsa paylaşılmıyor)
+        public string? ShareToken { get; set; }
+
         [Display(Name = "Dosya")]
         public IFormFile? UploadFile { get; set; }
     }

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Security.Claims;
 using AspNetCoreHero.ToastNotification.Abstractions;
 using DosyaPortali.Models;
+using DosyaPortali.Repositories;
 using DosyaPortali.ViewModels;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -16,14 +17,16 @@ namespace DosyaPortali.Controllers
         private readonly IFileProvider _fileProvider;
         private readonly UserManager<AppUser> _userManager;
         private readonly SignInManager<AppUser> _signInManager;
+        private readonly FileItemRepository _fileItemRepository;
 
-        public HomeController(ILogger<HomeController> logger, INotyfService notyf, IFileProvider fileProvider, UserManager<AppUser> userManager, SignInManager<AppUser> signInManager)
+        public HomeController(ILogger<HomeController> logger, INotyfService notyf, IFileProvider fileProvider, UserManager<AppUser> userManager, SignInManager<AppUser> signInManager, FileItemRepository fileItemRepository)
         {
             _logger = logger;
             _notyf = notyf;
             _fileProvider = fileProvider;
             _userManager = userManager;
             _signInManager = signInManager;
+            _fileItemRepository = fileItemRepository;
         }
 
         public IActionResult Index()
@@ -151,6 +154,29 @@ namespace DosyaPortali.Controllers
         {
             await _signInManager.SignOutAsync();
             return RedirectToAction("Login");
+        }
+
+        // Paylaşım linki sayfası (herkese açık): token geçerli ve dosya çöpte değilse indirme düğmesi
+        public async Task<IActionResult> Share(string id)
+        {
+            // Token yoksa (null) sorgu token'sız dosyaları bulmasın
+            if (id == null)
+            {
+                return View();
+            }
+            var fileItem = _fileItemRepository.Where(s => s.ShareToken == id && s.IsDeleted == false).FirstOrDefault();
+            if (fileItem == null)
+            {
+                return View();
+            }
+            var owner = await _userManager.FindByIdAsync(fileItem.UserId);
+            var fileItemModel = new FileItemModel();
+            fileItemModel.Name = fileItem.Name;
+            fileItemModel.Extension = fileItem.Extension;
+            fileItemModel.FileUrl = fileItem.FileUrl;
+            fileItemModel.Size = fileItem.Size;
+            fileItemModel.OwnerName = owner.FullName;
+            return View(fileItemModel);
         }
 
         public IActionResult AccessDenied()

@@ -1,0 +1,66 @@
+@model SharedFileModel
+@{
+	Layout = "_LayoutUser";
+	var shares = (List<SharedFileModel>)ViewBag.Shares;
+}
+
+<div class="row">
+	<div class="col-md-4">
+		<div class="card">
+			<div class="card-header"><h3>Kişiye Paylaş</h3></div>
+			<div class="card-body">
+				<p>Dosya: <b>@ViewBag.FileName</b></p>
+				<form asp-action="ShareUser" method="post">
+
+					<div class="form-group">
+						<label asp-for="UserName"></label>
+						<input asp-for="UserName" class="form-control" />
+						<input asp-for="FileItemId" type="hidden" />
+						<span class="text-danger" asp-validation-for="UserName"></span>
+					</div>
+					<div class="form-group">
+						<input type="submit" value="Paylaş" class="btn btn-outline-success" />
+						<a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+					</div>
+
+				</form>
+			</div>
+		</div>
+	</div>
+	<div class="col-md-8">
+		<div class="card">
+			<div class="card-header"><h3>Mevcut Paylaşımlar</h3></div>
+			<div class="card-body">
+				<table class="table table-hover">
+					<thead>
+						<tr>
+							<th>Kullanıcı Adı</th>
+							<th>Adı Soyadı</th>
+							<th>Paylaşım Tarihi</th>
+							<th>Kaldır</th>
+						</tr>
+					</thead>
+					<tbody>
+						@foreach (var share in shares)
+						{
+							<tr>
+								<td>@share.UserName</td>
+								<td>@share.FullName</td>
+								<td>@share.Created.ToString("dd.MM.yyyy HH:mm")</td>
+								<td>
+									<form asp-action="ShareRemove" asp-route-id="@share.Id" method="post">
+										<input type="submit" value="Kaldır" class="btn btn-outline-danger btn-sm" />
+									</form>
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+			<div class="card-footer">Paylaşılan Kişi Sayısı : @shares.Count</div>
+		</div>
+	</div>
+</div>
+@section Scripts {
+	<partial name="_ValidationScriptsPartial" />
+}
