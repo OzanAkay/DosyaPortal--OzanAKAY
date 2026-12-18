@@ -1,32 +1,29 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Security.Claims;
 using AspNetCoreHero.ToastNotification.Abstractions;
 using DosyaPortali.Models;
-using DosyaPortali.Repositories;
 using DosyaPortali.ViewModels;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.FileProviders;
-using NETCore.Encrypt.Extensions;
 
 namespace DosyaPortali.Controllers
 {
     public class HomeController : Controller
     {
         private readonly ILogger<HomeController> _logger;
-        private readonly UserRepository _userRepository;
-        private readonly IConfiguration _config;
         private readonly INotyfService _notyf;
         private readonly IFileProvider _fileProvider;
+        private readonly UserManager<AppUser> _userManager;
+        private readonly SignInManager<AppUser> _signInManager;
 
-        public HomeController(ILogger<HomeController> logger, UserRepository userRepository, IConfiguration config, INotyfService notyf, IFileProvider fileProvider)
+        public HomeController(ILogger<HomeController> logger, INotyfService notyf, IFileProvider fileProvider, UserManager<AppUser> userManager, SignInManager<AppUser> signInManager)
         {
             _logger = logger;
-            _userRepository = userRepository;
-            _config = config;
             _notyf = notyf;
             _fileProvider = fileProvider;
+            _userManager = userManager;
+            _signInManager = signInManager;
         }
 
         public IActionResult Index()
@@ -42,40 +39,45 @@ namespace DosyaPortali.Controllers
         [HttpPost]
         public async Task<IActionResult> Login(LoginModel model)
         {
-            var hashedpass = MD5Hash(model.Password);
-            var user = _userRepository.Where(s => s.UserName == model.UserName && s.Password == hashedpass && s.IsActive == true).SingleOrDefault();
-
+            var user = await _userManager.FindByNameAsync(model.UserName);
             if (user == null)
             {
-                _notyf.Error("Kullanıcı Adı veya Parola Geçersizdir!");
+                _notyf.Error("Girilen Kullanıcı Adı Kayıtlı Değildir!");
                 return View(model);
             }
 
-            List<Claim> claims = new List<Claim>() {
-                new Claim(ClaimTypes.Name, user.FullName),
-                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new Claim(ClaimTypes.Role, user.Role),
-                new Claim("UserName", user.UserName),
-                new Claim("PhotoUrl", user.PhotoUrl),
-                new Claim("Email", user.Email),
-            };
-
-            ClaimsIdentity identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-            ClaimsPrincipal principal = new ClaimsPrincipal(identity);
-
-            AuthenticationProperties properties = new AuthenticationProperties()
+            // PhotoUrl claim'i girişten ÖNCE eklenir ki ilk girişin çerezinde de olsun (yoksa bir kez eklenir)
+            var claims = await _userManager.GetClaimsAsync(user);
+            if (claims.FirstOrDefault(c => c.Type == "PhotoUrl") == null)
             {
-                AllowRefresh = true,
-                IsPersistent = model.KeepMe
-            };
-            await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal, properties);
-
-            // Admin yönetim paneline, üye ana sayfaya gider
-            if (user.Role == "Admin")
-            {
-                return RedirectToAction("Index", "Admin");
+                await _userManager.AddClaimAsync(user, new Claim("PhotoUrl", user.PhotoUrl));
             }
-            return RedirectToAction("Index", "Home");
+
+            // Son parametre true: hatalı denemeler sayılır, 3'te hesap kilitlenir
+            var signInResult = await _signInManager.PasswordSignInAsync(user, model.Password, model.KeepMe, true);
+
+            if (signInResult.Succeeded)
+            {
+                // Admin yönetim paneline, üye ana sayfaya gider
+                if (await _userManager.IsInRoleAsync(user, "Admin"))
+                {
+                    return RedirectToAction("Index", "Admin");
+                }
+                return RedirectToAction("Index", "Home");
+            }
+            if (signInResult.IsLockedOut)
+            {
+                // Pasif üye süresiz kilitlidir
+                if (user.LockoutEnd == DateTimeOffset.MaxValue)
+                {
+                    _notyf.Error("Üyeliğiniz Pasif Durumdadır!");
+                    return View(model);
+                }
+                _notyf.Error("Kullanıcı Girişi " + user.LockoutEnd.Value.ToLocalTime() + " kadar kısıtlanmıştır!");
+                return View(model);
+            }
+            _notyf.Error("Geçersiz Kullanıcı Adı veya Parola Başarısız Giriş Sayısı :" + await _userManager.GetAccessFailedCountAsync(user) + "/3");
+            return View(model);
         }
 
         public IActionResult Register()
@@ -95,16 +97,6 @@ namespace DosyaPortali.Controllers
                 _notyf.Error("Parola ve Parola Tekrar Aynı Değildir!");
                 return View(model);
             }
-            if (_userRepository.Where(s => s.UserName == model.UserName).Count() > 0)
-            {
-                _notyf.Error("Girilen Kullanıcı Adı Kayıtlıdır!");
-                return View(model);
-            }
-            if (_userRepository.Where(s => s.Email == model.Email).Count() > 0)
-            {
-                _notyf.Error("Girilen E-Posta Adresi Kayıtlıdır!");
-                return View(model);
-            }
 
             var photoUrl = "no-img.png";
             if (model.PhotoFile != null)
@@ -116,30 +108,40 @@ namespace DosyaPortali.Controllers
                     _notyf.Error("Fotoğraf .jpg veya .png Olmalıdır!");
                     return View(model);
                 }
+                photoUrl = Guid.NewGuid().ToString() + extension;
+            }
 
-                // Fotoğrafı Guid adla wwwroot/userPhotos'a kaydet
+            var user = new AppUser();
+            user.FullName = model.FullName;
+            user.UserName = model.UserName;
+            user.Email = model.Email;
+            user.PhotoUrl = photoUrl;
+            var identityResult = await _userManager.CreateAsync(user, model.Password);
+
+            if (!identityResult.Succeeded)
+            {
+                // Hatalar ErrorDescription sayesinde Türkçe gelir (kayıtlı kullanıcı adı, parola kuralları ...)
+                foreach (var item in identityResult.Errors)
+                {
+                    ModelState.AddModelError("", item.Description);
+                    _notyf.Error(item.Description);
+                }
+                return View(model);
+            }
+
+            // Fotoğrafı Guid adla wwwroot/userPhotos'a kaydet (kayıt başarılı olduktan sonra)
+            if (model.PhotoFile != null)
+            {
                 var rootFolder = _fileProvider.GetDirectoryContents("wwwroot");
-                var filename = Guid.NewGuid().ToString() + extension;
-                var photoPath = Path.Combine(rootFolder.First(x => x.Name == "userPhotos").PhysicalPath, filename);
+                var photoPath = Path.Combine(rootFolder.First(x => x.Name == "userPhotos").PhysicalPath, photoUrl);
                 using (var stream = new FileStream(photoPath, FileMode.Create))
                 {
                     model.PhotoFile.CopyTo(stream);
                 }
-                photoUrl = filename;
             }
 
-            var hashedpass = MD5Hash(model.Password);
-            var user = new User();
-            user.FullName = model.FullName;
-            user.UserName = model.UserName;
-            user.Password = hashedpass;
-            user.Email = model.Email;
-            user.PhotoUrl = photoUrl;
-            user.Role = "Uye";
-            user.IsActive = true;
-            user.Created = DateTime.Now;
-            user.Updated = DateTime.Now;
-            await _userRepository.AddAsync(user);
+            // Kayıt olan herkes Uye rolündedir
+            await _userManager.AddToRoleAsync(user, "Uye");
 
             _notyf.Success("Üye Kaydı Yapılmıştır. Oturum Açınız.");
             return RedirectToAction("Login");
@@ -147,7 +149,7 @@ namespace DosyaPortali.Controllers
 
         public async Task<IActionResult> Logout()
         {
-            await HttpContext.SignOutAsync();
+            await _signInManager.SignOutAsync();
             return RedirectToAction("Login");
         }
 
@@ -159,15 +161,6 @@ namespace DosyaPortali.Controllers
         public IActionResult Privacy()
         {
             return View();
-        }
-
-        // private: action olmasın, adresten çağrılamasın
-        private string MD5Hash(string pass)
-        {
-            var salt = _config.GetValue<string>("AppSettings:MD5Salt");
-            var password = pass + salt;
-            var hashed = password.MD5();
-            return hashed;
         }
 
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]

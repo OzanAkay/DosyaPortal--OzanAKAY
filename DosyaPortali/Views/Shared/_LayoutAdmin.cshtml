@@ -62,7 +62,7 @@
 									}
 									<span class="mr-2 d-none d-lg-inline text-gray-600 small">@User.Identity.Name</span>
 									<img class="img-profile rounded-circle"
-										 src="~/userPhotos/@User.Claims.First(c => c.Type == "PhotoUrl").Value">
+										 src="~/userPhotos/@(User.Claims.FirstOrDefault(c => c.Type == "PhotoUrl")?.Value ?? "no-img.png")">
 								</a>
 								<!-- Dropdown - User Information -->
 								<div class="dropdown-menu dropdown-menu-right shadow animated--grow-in"

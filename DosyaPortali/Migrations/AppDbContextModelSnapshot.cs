@@ -22,6 +22,160 @@ namespace DosyaPortali.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("DosyaPortali.Models.AppRole", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("NormalizedName")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique()
+                        .HasDatabaseName("RoleNameIndex")
+                        .HasFilter("[NormalizedName] IS NOT NULL");
+
+                    b.ToTable("AspNetRoles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = "f57b2767-9209-4ca1-aead-230f756e5cfd",
+                            ConcurrencyStamp = "66d177c1-f4a0-4665-b917-245ff75316a1",
+                            Name = "Admin",
+                            NormalizedName = "ADMIN"
+                        },
+                        new
+                        {
+                            Id = "91240412-f443-4a09-a51f-56b87156d2c1",
+                            ConcurrencyStamp = "ca86acb1-c5b7-4eed-b006-177a15e2ce3c",
+                            Name = "Uye",
+                            NormalizedName = "UYE"
+                        });
+                });
+
+            modelBuilder.Entity("DosyaPortali.Models.AppUser", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("AccessFailedCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<bool>("EmailConfirmed")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("LockoutEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset?>("LockoutEnd")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("NormalizedEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("NormalizedUserName")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("PasswordHash")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PhoneNumber")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("PhoneNumberConfirmed")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("PhotoUrl")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SecurityStamp")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("TwoFactorEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("UserName")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedEmail")
+                        .HasDatabaseName("EmailIndex");
+
+                    b.HasIndex("NormalizedUserName")
+                        .IsUnique()
+                        .HasDatabaseName("UserNameIndex")
+                        .HasFilter("[NormalizedUserName] IS NOT NULL");
+
+                    b.ToTable("AspNetUsers", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = "f6996045-0564-4033-be5a-7df4ac87a0ce",
+                            AccessFailedCount = 0,
+                            ConcurrencyStamp = "082c21f8-8a35-4178-ab33-ea6d8bbe4b05",
+                            Email = "admin@dosyaportali.com",
+                            EmailConfirmed = true,
+                            FullName = "Yönetici",
+                            LockoutEnabled = true,
+                            NormalizedEmail = "ADMIN@DOSYAPORTALI.COM",
+                            NormalizedUserName = "ADMIN",
+                            PasswordHash = "AQAAAAIAAYagAAAAEIMGhuv22IzEKx+SXc2yIKP/Cvz71yV4p5GbevRiUhuVybQSU6RByoaXgmrkvf9ATw==",
+                            PhoneNumberConfirmed = false,
+                            PhotoUrl = "no-img.png",
+                            SecurityStamp = "1e2ce739-c225-4794-8631-b98f2beaf813",
+                            TwoFactorEnabled = false,
+                            UserName = "admin"
+                        },
+                        new
+                        {
+                            Id = "b7601bbe-e6ba-4b37-827e-a3b0897ef6aa",
+                            AccessFailedCount = 0,
+                            ConcurrencyStamp = "f5333c06-c3e3-48f2-9707-0825a1ad4db6",
+                            Email = "uye@dosyaportali.com",
+                            EmailConfirmed = true,
+                            FullName = "Örnek Üye",
+                            LockoutEnabled = true,
+                            NormalizedEmail = "UYE@DOSYAPORTALI.COM",
+                            NormalizedUserName = "UYE",
+                            PasswordHash = "AQAAAAIAAYagAAAAEIMGhuv22IzEKx+SXc2yIKP/Cvz71yV4p5GbevRiUhuVybQSU6RByoaXgmrkvf9ATw==",
+                            PhoneNumberConfirmed = false,
+                            PhotoUrl = "no-img.png",
+                            SecurityStamp = "f28df4fb-19f7-498c-baef-a1fb3194083f",
+                            TwoFactorEnabled = false,
+                            UserName = "uye"
+                        });
+                });
+
             modelBuilder.Entity("DosyaPortali.Models.FileItem", b =>
                 {
                     b.Property<int>("Id")
@@ -66,14 +220,17 @@ namespace DosyaPortali.Migrations
                     b.Property<DateTime>("Updated")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("UserId")
-                        .HasColumnType("int");
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("FolderId");
 
-                    b.ToTable("FileItems", (string)null);
+                    b.HasIndex("UserId");
+
+                    b.ToTable("FileItems");
 
                     b.HasData(
                         new
@@ -89,7 +246,7 @@ namespace DosyaPortali.Migrations
                             Name = "ASP.NET Core MVC Notları",
                             Size = 52136L,
                             Updated = new DateTime(2026, 11, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            UserId = 1
+                            UserId = "f6996045-0564-4033-be5a-7df4ac87a0ce"
                         },
                         new
                         {
@@ -104,7 +261,7 @@ namespace DosyaPortali.Migrations
                             Name = "Vize Proje Plani",
                             Size = 684L,
                             Updated = new DateTime(2026, 11, 2, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            UserId = 1
+                            UserId = "f6996045-0564-4033-be5a-7df4ac87a0ce"
                         },
                         new
                         {
@@ -119,7 +276,22 @@ namespace DosyaPortali.Migrations
                             Name = "Portal Logosu",
                             Size = 1095L,
                             Updated = new DateTime(2026, 11, 3, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            UserId = 1
+                            UserId = "f6996045-0564-4033-be5a-7df4ac87a0ce"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Created = new DateTime(2026, 11, 4, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Extension = ".png",
+                            FileUrl = "dbf5fa90-a10c-4a87-8a20-1a9264a9af09.png",
+                            FolderId = 4,
+                            IsActive = true,
+                            IsDeleted = false,
+                            IsStarred = false,
+                            Name = "Portal Logosu",
+                            Size = 1095L,
+                            Updated = new DateTime(2026, 11, 4, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            UserId = "b7601bbe-e6ba-4b37-827e-a3b0897ef6aa"
                         });
                 });
 
@@ -150,7 +322,7 @@ namespace DosyaPortali.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("FileTypes", (string)null);
+                    b.ToTable("FileTypes");
 
                     b.HasData(
                         new
@@ -257,12 +429,15 @@ namespace DosyaPortali.Migrations
                     b.Property<DateTime>("Updated")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("UserId")
-                        .HasColumnType("int");
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
 
-                    b.ToTable("Folders", (string)null);
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Folders");
 
                     b.HasData(
                         new
@@ -272,7 +447,7 @@ namespace DosyaPortali.Migrations
                             IsActive = true,
                             Name = "Ders Notları",
                             Updated = new DateTime(2026, 11, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            UserId = 1
+                            UserId = "f6996045-0564-4033-be5a-7df4ac87a0ce"
                         },
                         new
                         {
@@ -281,7 +456,7 @@ namespace DosyaPortali.Migrations
                             IsActive = true,
                             Name = "Ödevler",
                             Updated = new DateTime(2026, 11, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            UserId = 1
+                            UserId = "f6996045-0564-4033-be5a-7df4ac87a0ce"
                         },
                         new
                         {
@@ -290,11 +465,20 @@ namespace DosyaPortali.Migrations
                             IsActive = true,
                             Name = "Belgeler",
                             Updated = new DateTime(2026, 11, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            UserId = 1
+                            UserId = "f6996045-0564-4033-be5a-7df4ac87a0ce"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Created = new DateTime(2026, 11, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsActive = true,
+                            Name = "Belgelerim",
+                            Updated = new DateTime(2026, 11, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            UserId = "b7601bbe-e6ba-4b37-827e-a3b0897ef6aa"
                         });
                 });
 
-            modelBuilder.Entity("DosyaPortali.Models.User", b =>
+            modelBuilder.Entity("DosyaPortali.Models.SharedFile", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -305,67 +489,155 @@ namespace DosyaPortali.Migrations
                     b.Property<DateTime>("Created")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("Email")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("FullName")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<int>("FileItemId")
+                        .HasColumnType("int");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
-                    b.Property<string>("Password")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("PhotoUrl")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Role")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<DateTime>("Updated")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("UserName")
+                    b.Property<string>("UserId")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
 
-                    b.ToTable("Users", (string)null);
+                    b.HasIndex("FileItemId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("SharedFiles");
 
                     b.HasData(
                         new
                         {
                             Id = 1,
-                            Created = new DateTime(2026, 11, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Email = "admin@dosyaportali.com",
-                            FullName = "Yönetici",
+                            Created = new DateTime(2026, 11, 5, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FileItemId = 1,
                             IsActive = true,
-                            Password = "C2CA72BE3F3EA73E8CEBD7A9A6F547D6",
-                            PhotoUrl = "no-img.png",
-                            Role = "Admin",
-                            Updated = new DateTime(2026, 11, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            UserName = "admin"
+                            Updated = new DateTime(2026, 11, 5, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            UserId = "b7601bbe-e6ba-4b37-827e-a3b0897ef6aa"
+                        });
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ClaimType")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ClaimValue")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RoleId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoleId");
+
+                    b.ToTable("AspNetRoleClaims", (string)null);
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<string>", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ClaimType")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ClaimValue")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("AspNetUserClaims", (string)null);
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<string>", b =>
+                {
+                    b.Property<string>("LoginProvider")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("ProviderKey")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("ProviderDisplayName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("LoginProvider", "ProviderKey");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("AspNetUserLogins", (string)null);
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<string>", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("RoleId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("UserId", "RoleId");
+
+                    b.HasIndex("RoleId");
+
+                    b.ToTable("AspNetUserRoles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            UserId = "f6996045-0564-4033-be5a-7df4ac87a0ce",
+                            RoleId = "f57b2767-9209-4ca1-aead-230f756e5cfd"
                         },
                         new
                         {
-                            Id = 2,
-                            Created = new DateTime(2026, 11, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Email = "uye@dosyaportali.com",
-                            FullName = "Üye Kullanıcı",
-                            IsActive = true,
-                            Password = "C2CA72BE3F3EA73E8CEBD7A9A6F547D6",
-                            PhotoUrl = "no-img.png",
-                            Role = "Uye",
-                            Updated = new DateTime(2026, 11, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            UserName = "uye"
+                            UserId = "b7601bbe-e6ba-4b37-827e-a3b0897ef6aa",
+                            RoleId = "91240412-f443-4a09-a51f-56b87156d2c1"
                         });
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<string>", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("LoginProvider")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Name")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Value")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("UserId", "LoginProvider", "Name");
+
+                    b.ToTable("AspNetUserTokens", (string)null);
                 });
 
             modelBuilder.Entity("DosyaPortali.Models.FileItem", b =>
@@ -376,7 +648,96 @@ namespace DosyaPortali.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("DosyaPortali.Models.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("Folder");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("DosyaPortali.Models.Folder", b =>
+                {
+                    b.HasOne("DosyaPortali.Models.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("DosyaPortali.Models.SharedFile", b =>
+                {
+                    b.HasOne("DosyaPortali.Models.FileItem", "FileItem")
+                        .WithMany()
+                        .HasForeignKey("FileItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DosyaPortali.Models.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("FileItem");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
+                {
+                    b.HasOne("DosyaPortali.Models.AppRole", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<string>", b =>
+                {
+                    b.HasOne("DosyaPortali.Models.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<string>", b =>
+                {
+                    b.HasOne("DosyaPortali.Models.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<string>", b =>
+                {
+                    b.HasOne("DosyaPortali.Models.AppRole", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DosyaPortali.Models.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<string>", b =>
+                {
+                    b.HasOne("DosyaPortali.Models.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

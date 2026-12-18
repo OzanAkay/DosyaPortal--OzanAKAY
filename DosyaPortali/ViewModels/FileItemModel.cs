@@ -20,7 +20,7 @@ namespace DosyaPortali.ViewModels
 
         public string? FolderName { get; set; }
 
-        public int UserId { get; set; }
+        public string? UserId { get; set; }
 
         [Display(Name = "Dosya")]
         public IFormFile? UploadFile { get; set; }

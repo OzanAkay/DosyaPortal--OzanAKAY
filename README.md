@@ -8,8 +8,7 @@
 - SQL Server, Entity Framework Core 7 (Code-First, Migration)
 - Repository deseni (`GenericRepository<T>`)
 - AutoMapper (Model ↔ ViewModel dönüşümü)
-- Cookie tabanlı kimlik doğrulama ve rol bazlı yetkilendirme (`Admin`, `Uye`)
-- Parolalar MD5 + salt ile saklanır (`NETCore.Encrypt`)
+- ASP.NET Core Identity ile üyelik, çerez (cookie) tabanlı oturum ve rol bazlı yetkilendirme (`Admin`, `Uye`)
 - SB Admin 2 teması (Bootstrap 4.6), jQuery, AJAX
 - Bildirimler: AspNetCoreHero.ToastNotification (Notyf)
 
@@ -83,8 +82,8 @@ Drop-Database
 
 | Rol | Kullanıcı adı | Parola |
 |---|---|---|
-| Yönetici | `admin` | `123456` |
-| Üye | `uye` | `123456` |
+| Yönetici | `admin` | `Demo.123` |
+| Üye | `uye` | `Demo.123` |
 
 Yönetici girişten sonra yönetim paneline, üye ana sayfaya yönlenir. Üye hesabıyla yönetim sayfalarına girilmeye çalışılırsa "Erişim Engellendi" sayfası görünür.
 

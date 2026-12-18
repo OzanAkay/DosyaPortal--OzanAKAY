@@ -2,8 +2,11 @@ using System.ComponentModel.DataAnnotations;
 
 namespace DosyaPortali.ViewModels
 {
-    public class UserModel : BaseModel
+    // Identity kullanıcısının Id'si string olduğu için BaseModel'den türemez (08-Identity kalıbı)
+    public class UserModel
     {
+        public string? Id { get; set; }
+
         [Display(Name = "Adı Soyadı")]
         [Required(ErrorMessage = "Adı Soyadı Giriniz!")]
         public string FullName { get; set; }
@@ -23,6 +26,10 @@ namespace DosyaPortali.ViewModels
         [Display(Name = "Yetki")]
         [Required(ErrorMessage = "Yetki Giriniz!")]
         public string Role { get; set; }
+
+        // Pasif üye = süresiz kilitli (LockoutEnd), ayrı bir tablo alanı yok
+        [Display(Name = "Aktif")]
+        public bool IsActive { get; set; }
 
         [Display(Name = "Fotoğraf")]
         public string? PhotoUrl { get; set; }

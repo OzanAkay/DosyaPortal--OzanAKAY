@@ -2,38 +2,31 @@ using System.Security.Claims;
 using AspNetCoreHero.ToastNotification.Abstractions;
 using AutoMapper;
 using DosyaPortali.Models;
-using DosyaPortali.Repositories;
 using DosyaPortali.ViewModels;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
-using NETCore.Encrypt.Extensions;
 
 namespace DosyaPortali.Controllers
 {
     [Authorize(Roles = "Admin")]
     public class UserController : Controller
     {
-        private readonly UserRepository _userRepository;
         private readonly IMapper _mapper;
-        private readonly IConfiguration _config;
         private readonly INotyfService _notyf;
         private readonly IFileProvider _fileProvider;
+        private readonly UserManager<AppUser> _userManager;
+        private readonly SignInManager<AppUser> _signInManager;
 
-        public UserController(UserRepository userRepository, IMapper mapper, IConfiguration config, INotyfService notyf, IFileProvider fileProvider)
+        public UserController(IMapper mapper, INotyfService notyf, IFileProvider fileProvider, UserManager<AppUser> userManager, SignInManager<AppUser> signInManager)
         {
-            _userRepository = userRepository;
             _mapper = mapper;
-            _config = config;
             _notyf = notyf;
             _fileProvider = fileProvider;
-        }
-
-        // Giriş yapan kullanıcının Id'si (çerezdeki NameIdentifier claim'i)
-        private int CurrentUserId()
-        {
-            return int.Parse(User.Claims.First(c => c.Type == ClaimTypes.NameIdentifier).Value);
+            _userManager = userManager;
+            _signInManager = signInManager;
         }
 
         // wwwroot/userPhotos klasörünün diskteki yolu
@@ -56,10 +49,27 @@ namespace DosyaPortali.Controllers
             }
         }
 
+        // Identity hatalarını (Türkçe, ErrorDescription) bildirim olarak gösterir
+        private void ShowErrors(IdentityResult identityResult)
+        {
+            foreach (var item in identityResult.Errors)
+            {
+                ModelState.AddModelError("", item.Description);
+                _notyf.Error(item.Description);
+            }
+        }
+
         public async Task<IActionResult> Index()
         {
-            var users = await _userRepository.GetAllAsync();
+            var users = await _userManager.Users.ToListAsync();
             var userModels = _mapper.Map<List<UserModel>>(users);
+            foreach (var userModel in userModels)
+            {
+                var user = users.First(x => x.Id == userModel.Id);
+                userModel.Role = await _userManager.IsInRoleAsync(user, "Admin") ? "Admin" : "Uye";
+                // Kilit tarihi yoksa veya geçmişse aktif
+                userModel.IsActive = user.LockoutEnd == null || user.LockoutEnd < DateTimeOffset.Now;
+            }
             return View(userModels);
         }
 
@@ -80,86 +90,81 @@ namespace DosyaPortali.Controllers
                 _notyf.Error("Geçersiz Yetki!");
                 return View(model);
             }
-            if (_userRepository.Where(s => s.UserName == model.UserName).Count() > 0)
-            {
-                _notyf.Error("Girilen Kullanıcı Adı Kayıtlıdır!");
-                return View(model);
-            }
-            if (_userRepository.Where(s => s.Email == model.Email).Count() > 0)
-            {
-                _notyf.Error("Girilen E-Posta Adresi Kayıtlıdır!");
-                return View(model);
-            }
 
-            var user = new User();
+            var user = new AppUser();
             user.FullName = model.FullName;
             user.UserName = model.UserName;
             user.Email = model.Email;
-            user.Password = MD5Hash(model.Password);
-            user.Role = model.Role;
             user.PhotoUrl = "no-img.png";
-            user.IsActive = model.IsActive;
-            user.Created = DateTime.Now;
-            user.Updated = DateTime.Now;
-            await _userRepository.AddAsync(user);
+            var identityResult = await _userManager.CreateAsync(user, model.Password);
+            if (!identityResult.Succeeded)
+            {
+                ShowErrors(identityResult);
+                return View(model);
+            }
+
+            await _userManager.AddToRoleAsync(user, model.Role);
+            // Pasif üye süresiz kilitlenir
+            if (!model.IsActive)
+            {
+                await _userManager.SetLockoutEndDateAsync(user, DateTimeOffset.MaxValue);
+            }
             _notyf.Success("Üye Eklendi.");
             return RedirectToAction("Index");
         }
 
-        public async Task<IActionResult> Update(int id)
+        public async Task<IActionResult> Update(string id)
         {
-            var user = await _userRepository.GetByIdAsync(id);
+            var user = await _userManager.FindByIdAsync(id);
             var userModel = _mapper.Map<UserModel>(user);
+            userModel.IsActive = user.LockoutEnd == null || user.LockoutEnd < DateTimeOffset.Now;
             return View(userModel);
         }
 
         [HttpPost]
         public async Task<IActionResult> Update(UserModel model)
         {
-            // Güncelleme formunda parola alanı yok
+            // Güncelleme formunda parola ve yetki alanı yok (yetkiler rol ekranından)
             ModelState.Remove("Password");
+            ModelState.Remove("Role");
             if (!ModelState.IsValid)
             {
                 return View(model);
             }
-            if (model.Role != "Admin" && model.Role != "Uye")
+            // Yönetici kendini pasif yapıp panelden çıkmasın
+            if (model.Id == _userManager.GetUserId(User) && !model.IsActive)
             {
-                _notyf.Error("Geçersiz Yetki!");
-                return View(model);
-            }
-            // Yönetici kendi yetkisini düşürüp veya kendini pasif yapıp panelden çıkmasın
-            if (model.Id == CurrentUserId() && (model.Role != "Admin" || !model.IsActive))
-            {
-                _notyf.Error("Kendi Yetkinizi veya Durumunuzu Değiştiremezsiniz!");
-                return View(model);
-            }
-            // Kendisi hariç aynı kullanıcı adı / e-posta var mı?
-            if (_userRepository.Where(s => s.UserName == model.UserName && s.Id != model.Id).Count() > 0)
-            {
-                _notyf.Error("Girilen Kullanıcı Adı Kayıtlıdır!");
-                return View(model);
-            }
-            if (_userRepository.Where(s => s.Email == model.Email && s.Id != model.Id).Count() > 0)
-            {
-                _notyf.Error("Girilen E-Posta Adresi Kayıtlıdır!");
+                _notyf.Error("Kendi Durumunuzu Değiştiremezsiniz!");
                 return View(model);
             }
 
-            var user = await _userRepository.GetByIdAsync(model.Id);
+            var user = await _userManager.FindByIdAsync(model.Id);
             user.FullName = model.FullName;
             user.UserName = model.UserName;
             user.Email = model.Email;
-            user.Role = model.Role;
-            user.IsActive = model.IsActive;
-            user.Updated = DateTime.Now;
-            await _userRepository.UpdateAsync(user);
+            // UpdateAsync kayıtlı kullanıcı adı / e-posta kontrolünü kendisi yapar
+            var identityResult = await _userManager.UpdateAsync(user);
+            if (!identityResult.Succeeded)
+            {
+                ShowErrors(identityResult);
+                return View(model);
+            }
+
+            if (model.IsActive)
+            {
+                await _userManager.SetLockoutEndDateAsync(user, null);
+            }
+            else
+            {
+                await _userManager.SetLockoutEndDateAsync(user, DateTimeOffset.MaxValue);
+            }
             _notyf.Success("Üye Güncellendi.");
             return RedirectToAction("Index");
         }
 
-        public async Task<IActionResult> Delete(int id)
+        public async Task<IActionResult> Delete(string id)
         {
-            var user = await _userRepository.GetByIdAsync(id);
+            var user = await _userManager.FindByIdAsync(id);
             var userModel = _mapper.Map<UserModel>(user);
             return View(userModel);
         }
@@ -167,7 +172,7 @@ namespace DosyaPortali.Controllers
         [HttpPost]
         public async Task<IActionResult> Delete(UserModel model)
         {
-            var user = await _userRepository.GetByIdAsync(model.Id);
+            var user = await _userManager.FindByIdAsync(model.Id);
             // Kayıt daha önce silinmişse (çift tıklama vb.) hata verme
             if (user == null)
             {
@@ -175,13 +180,13 @@ namespace DosyaPortali.Controllers
                 return RedirectToAction("Index");
             }
 
-            if (user.Role == "Admin")
+            if (await _userManager.IsInRoleAsync(user, "Admin"))
             {
                 _notyf.Error("Yönetici Üye Silinemez!");
                 return RedirectToAction("Index");
             }
 
-            await _userRepository.DeleteAsync(model.Id);
+            await _userManager.DeleteAsync(user);
             DeletePhoto(user.PhotoUrl);
             _notyf.Success("Üye Silindi.");
             return RedirectToAction("Index");
@@ -189,10 +194,9 @@ namespace DosyaPortali.Controllers
 
         public async Task<IActionResult> Profile()
         {
-            // Kullanıcı kullanıcı adıyla değil Id ile bulunur (kullanıcı adı değişse de bozulmaz)
-            var user = await _userRepository.GetByIdAsync(CurrentUserId());
+            // Giriş yapan kullanıcı Id ile bulunur (kullanıcı adı değişse de bozulmaz)
+            var user = await _userManager.FindByIdAsync(_userManager.GetUserId(User));
             var userModel = _mapper.Map<RegisterModel>(user);
-            userModel.Password = "";
             ViewBag.PhotoUrl = user.PhotoUrl;
             return View(userModel);
         }
@@ -200,7 +204,7 @@ namespace DosyaPortali.Controllers
         [HttpPost]
         public async Task<IActionResult> Profile(RegisterModel model)
         {
-            var user = await _userRepository.GetByIdAsync(CurrentUserId());
+            var user = await _userManager.FindByIdAsync(_userManager.GetUserId(User));
             ViewBag.PhotoUrl = user.PhotoUrl;
 
             // Parola isteğe bağlı: boş bırakılırsa eski parola korunur
@@ -215,18 +219,9 @@ namespace DosyaPortali.Controllers
                 _notyf.Error("Parola ve Parola Tekrar Aynı Değildir!");
                 return View(model);
             }
-            if (_userRepository.Where(s => s.UserName == model.UserName && s.Id != user.Id).Count() > 0)
-            {
-                _notyf.Error("Girilen Kullanıcı Adı Kayıtlıdır!");
-                return View(model);
-            }
-            if (_userRepository.Where(s => s.Email == model.Email && s.Id != user.Id).Count() > 0)
-            {
-                _notyf.Error("Girilen E-Posta Adresi Kayıtlıdır!");
-                return View(model);
-            }
 
-            // Yeni fotoğraf seçilmişse kaydet, eskisini sil; seçilmemişse mevcut fotoğraf kalır
+            // Yeni fotoğraf seçilmişse yeni Guid adı; seçilmemişse mevcut fotoğraf kalır
+            var oldPhotoUrl = user.PhotoUrl;
             var photoUrl = user.PhotoUrl;
             if (model.PhotoFile != null)
             {
@@ -236,41 +231,57 @@ namespace DosyaPortali.Controllers
                     _notyf.Error("Fotoğraf .jpg veya .png Olmalıdır!");
                     return View(model);
                 }
+                photoUrl = Guid.NewGuid().ToString() + extension;
+            }
 
-                var filename = Guid.NewGuid().ToString() + extension;
-                var photoPath = Path.Combine(PhotosPath(), filename);
-                using (var stream = new FileStream(photoPath, FileMode.Create))
+            // Yeni parola Identity kurallarına uymazsa hiçbir şey değişmez
+            if (!string.IsNullOrEmpty(model.Password))
+            {
+                var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+                var passwordResult = await _userManager.ResetPasswordAsync(user, token, model.Password);
+                if (!passwordResult.Succeeded)
                 {
-                    model.PhotoFile.CopyTo(stream);
+                    ShowErrors(passwordResult);
+                    return View(model);
                 }
-                DeletePhoto(user.PhotoUrl);
-                photoUrl = filename;
             }
 
             user.FullName = model.FullName;
             user.UserName = model.UserName;
             user.Email = model.Email;
             user.PhotoUrl = photoUrl;
-            if (!string.IsNullOrEmpty(model.Password))
+            var identityResult = await _userManager.UpdateAsync(user);
+            if (!identityResult.Succeeded)
             {
-                user.Password = MD5Hash(model.Password);
+                ShowErrors(identityResult);
+                return View(model);
             }
-            user.Updated = DateTime.Now;
-            await _userRepository.UpdateAsync(user);
+
+            if (model.PhotoFile != null)
+            {
+                using (var stream = new FileStream(Path.Combine(PhotosPath(), photoUrl), FileMode.Create))
+                {
+                    model.PhotoFile.CopyTo(stream);
+                }
+                DeletePhoto(oldPhotoUrl);
+
+                // Topbar'daki fotoğraf claim'i de güncellenir
+                var claims = await _userManager.GetClaimsAsync(user);
+                var photoClaim = claims.FirstOrDefault(c => c.Type == "PhotoUrl");
+                if (photoClaim == null)
+                {
+                    await _userManager.AddClaimAsync(user, new Claim("PhotoUrl", photoUrl));
+                }
+                else
+                {
+                    await _userManager.ReplaceClaimAsync(user, photoClaim, new Claim("PhotoUrl", photoUrl));
+                }
+            }
 
             // Çerezdeki bilgiler (ad, fotoğraf) eskidi: oturumu kapat, yeniden giriş yapılsın
-            await HttpContext.SignOutAsync();
+            await _signInManager.SignOutAsync();
             _notyf.Success("Bilgileriniz Güncellendi. Yeniden Oturum Açınız.");
             return RedirectToAction("Login", "Home");
-        }
-
-        // private: action olmasın, adresten çağrılamasın
-        private string MD5Hash(string pass)
-        {
-            var salt = _config.GetValue<string>("AppSettings:MD5Salt");
-            var password = pass + salt;
-            var hashed = password.MD5();
-            return hashed;
         }
     }
 }

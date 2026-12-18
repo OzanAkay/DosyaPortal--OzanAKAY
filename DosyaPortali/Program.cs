@@ -1,9 +1,10 @@
 using System.Reflection;
 using AspNetCoreHero.ToastNotification;
 using AspNetCoreHero.ToastNotification.Extensions;
+using DosyaPortali.Localisation;
 using DosyaPortali.Models;
 using DosyaPortali.Repositories;
-using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 
@@ -12,10 +13,10 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 builder.Services.AddScoped(typeof(GenericRepository<>));
-builder.Services.AddScoped<UserRepository>();
 builder.Services.AddScoped<FolderRepository>();
 builder.Services.AddScoped<FileTypeRepository>();
 builder.Services.AddScoped<FileItemRepository>();
+builder.Services.AddScoped<SharedFileRepository>();
 
 builder.Services.AddDbContext<AppDbContext>(opt =>
 {
@@ -30,16 +31,33 @@ builder.Services.AddNotyf(config =>
     config.Position = NotyfPosition.BottomRight;
 });
 
-builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-    .AddCookie(opt =>
+builder.Services.AddIdentity<AppUser, AppRole>(options =>
+{
+    options.User.RequireUniqueEmail = true;
+
+    options.Password.RequireUppercase = true;
+    // 3 hatalı denemede 3 dakika kilit
+    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(3);
+    options.Lockout.MaxFailedAccessAttempts = 3;
+})
+.AddDefaultTokenProviders()
+.AddErrorDescriber<ErrorDescription>()
+.AddEntityFrameworkStores<AppDbContext>();
+
+// Identity de oturumu çerezle tutar
+builder.Services.ConfigureApplicationCookie(opt =>
+{
+    var cookiBuilder = new CookieBuilder
     {
-        opt.Cookie.Name = "CookieAuthApp";
-        opt.ExpireTimeSpan = TimeSpan.FromDays(3);
-        opt.LoginPath = "/Home/Login";
-        opt.LogoutPath = "/Home/Logout";
-        opt.AccessDeniedPath = "/Home/AccessDenied";
-        opt.SlidingExpiration = false;
-    });
+        Name = "DosyaPortaliCookie"
+    };
+    opt.LoginPath = new PathString("/Home/Login");
+    opt.LogoutPath = new PathString("/Home/Logout");
+    opt.AccessDeniedPath = new PathString("/Home/AccessDenied");
+    opt.Cookie = cookiBuilder;
+    opt.ExpireTimeSpan = TimeSpan.FromDays(3);
+    opt.SlidingExpiration = false;
+});
 
 builder.Services.AddSingleton<IFileProvider>(new PhysicalFileProvider(Directory.GetCurrentDirectory()));
 

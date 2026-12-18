@@ -8,8 +8,8 @@ namespace DosyaPortali.Mapping
     {
         public MapProfile()
         {
-            CreateMap<User, UserModel>().ReverseMap();
-            CreateMap<User, RegisterModel>().ReverseMap();
+            CreateMap<AppUser, UserModel>().ReverseMap();
+            CreateMap<AppUser, RegisterModel>().ReverseMap();
             CreateMap<Folder, FolderModel>().ReverseMap();
             CreateMap<FileType, FileTypeModel>().ReverseMap();
             CreateMap<FileItem, FileItemModel>().ReverseMap();

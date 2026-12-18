@@ -1,10 +1,10 @@
-using System.Security.Claims;
 using AspNetCoreHero.ToastNotification.Abstractions;
 using AutoMapper;
 using DosyaPortali.Models;
 using DosyaPortali.Repositories;
 using DosyaPortali.ViewModels;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DosyaPortali.Controllers
@@ -16,13 +16,15 @@ namespace DosyaPortali.Controllers
         private readonly FileItemRepository _fileItemRepository;
         private readonly IMapper _mapper;
         private readonly INotyfService _notyf;
+        private readonly UserManager<AppUser> _userManager;
 
-        public FolderController(FolderRepository folderRepository, FileItemRepository fileItemRepository, IMapper mapper, INotyfService notyf)
+        public FolderController(FolderRepository folderRepository, FileItemRepository fileItemRepository, IMapper mapper, INotyfService notyf, UserManager<AppUser> userManager)
         {
             _folderRepository = folderRepository;
             _fileItemRepository = fileItemRepository;
             _mapper = mapper;
             _notyf = notyf;
+            _userManager = userManager;
         }
 
         public async Task<IActionResult> Index()
@@ -57,7 +59,7 @@ namespace DosyaPortali.Controllers
 
             var folder = _mapper.Map<Folder>(model);
             // Klasörü oluşturan, giriş yapan kullanıcıdır
-            folder.UserId = int.Parse(User.Claims.First(c => c.Type == ClaimTypes.NameIdentifier).Value);
+            folder.UserId = _userManager.GetUserId(User);
             folder.Created = DateTime.Now;
             folder.Updated = DateTime.Now;
             await _folderRepository.AddAsync(folder);

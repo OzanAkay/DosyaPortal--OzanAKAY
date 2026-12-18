@@ -1,10 +1,10 @@
-using System.Security.Claims;
 using AspNetCoreHero.ToastNotification.Abstractions;
 using AutoMapper;
 using DosyaPortali.Models;
 using DosyaPortali.Repositories;
 using DosyaPortali.ViewModels;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.FileProviders;
@@ -19,16 +19,18 @@ namespace DosyaPortali.Controllers
         private readonly FileTypeRepository _fileTypeRepository;
         private readonly IMapper _mapper;
         private readonly INotyfService _notyf;
+        private readonly UserManager<AppUser> _userManager;
         private readonly IFileProvider _fileProvider;
         private readonly IConfiguration _config;
 
-        public FileItemController(FileItemRepository fileItemRepository, FolderRepository folderRepository, FileTypeRepository fileTypeRepository, IMapper mapper, INotyfService notyf, IFileProvider fileProvider, IConfiguration config)
+        public FileItemController(FileItemRepository fileItemRepository, FolderRepository folderRepository, FileTypeRepository fileTypeRepository, IMapper mapper, INotyfService notyf, UserManager<AppUser> userManager, IFileProvider fileProvider, IConfiguration config)
         {
             _fileItemRepository = fileItemRepository;
             _folderRepository = folderRepository;
             _fileTypeRepository = fileTypeRepository;
             _mapper = mapper;
             _notyf = notyf;
+            _userManager = userManager;
             _fileProvider = fileProvider;
             _config = config;
         }
@@ -103,7 +105,7 @@ namespace DosyaPortali.Controllers
             var maxSizeMB = _config.GetValue<int>("AppSettings:MaxFileSizeMB");
             if (model.UploadFile.Length > maxSizeMB * 1024L * 1024L)
             {
-                _notyf.Error("Dosya Boyutu " + maxSizeMB + " MB'ı Aşamaz!");
+                _notyf.Error("Dosya Boyutu " + maxSizeMB + " MB Sınırını Aşamaz!");
                 return View(model);
             }
 
@@ -128,7 +130,7 @@ namespace DosyaPortali.Controllers
             fileItem.Size = model.UploadFile.Length;
             fileItem.FolderId = model.FolderId;
             // Dosyayı yükleyen, giriş yapan kullanıcıdır
-            fileItem.UserId = int.Parse(User.Claims.First(c => c.Type == ClaimTypes.NameIdentifier).Value);
+            fileItem.UserId = _userManager.GetUserId(User);
             fileItem.IsActive = true;
             fileItem.Created = DateTime.Now;
             fileItem.Updated = DateTime.Now;

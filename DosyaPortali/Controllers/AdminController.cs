@@ -1,7 +1,9 @@
 using AutoMapper;
+using DosyaPortali.Models;
 using DosyaPortali.Repositories;
 using DosyaPortali.ViewModels;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DosyaPortali.Controllers
@@ -9,22 +11,21 @@ namespace DosyaPortali.Controllers
     [Authorize(Roles = "Admin")]
     public class AdminController : Controller
     {
-        private readonly UserRepository _userRepository;
         private readonly FolderRepository _folderRepository;
         private readonly FileItemRepository _fileItemRepository;
         private readonly IMapper _mapper;
+        private readonly UserManager<AppUser> _userManager;
 
-        public AdminController(UserRepository userRepository, FolderRepository folderRepository, FileItemRepository fileItemRepository, IMapper mapper)
+        public AdminController(FolderRepository folderRepository, FileItemRepository fileItemRepository, IMapper mapper, UserManager<AppUser> userManager)
         {
-            _userRepository = userRepository;
             _folderRepository = folderRepository;
             _fileItemRepository = fileItemRepository;
             _mapper = mapper;
+            _userManager = userManager;
         }
 
         public async Task<IActionResult> Index()
         {
-            var users = await _userRepository.GetAllAsync();
             var folders = await _folderRepository.GetAllAsync();
             var fileItems = await _fileItemRepository.GetAllAsync();
 
@@ -35,7 +36,7 @@ namespace DosyaPortali.Controllers
                 totalSize += fileItem.Size;
             }
 
-            ViewBag.UserCount = users.Count;
+            ViewBag.UserCount = _userManager.Users.Count();
             ViewBag.FolderCount = folders.Count;
             ViewBag.FileCount = fileItems.Count;
             ViewBag.TotalSize = totalSize;

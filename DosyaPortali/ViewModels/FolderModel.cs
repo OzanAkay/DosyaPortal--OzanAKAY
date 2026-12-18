@@ -8,7 +8,7 @@ namespace DosyaPortali.ViewModels
         [Required(ErrorMessage = "Klasör Adı Giriniz!")]
         public string Name { get; set; }
 
-        public int UserId { get; set; }
+        public string? UserId { get; set; }
 
         // Liste ekranında klasördeki dosya sayısı
         [Display(Name = "Dosya Sayısı")]
