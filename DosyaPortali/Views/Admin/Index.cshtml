@@ -15,7 +15,7 @@
 				<div class="row no-gutters align-items-center">
 					<div class="col mr-2">
 						<div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Üye Sayısı</div>
-						<div class="h5 mb-0 font-weight-bold text-gray-800">@ViewBag.UserCount</div>
+						<div class="h5 mb-0 font-weight-bold text-gray-800" id="userCount">@ViewBag.UserCount</div>
 					</div>
 					<div class="col-auto">
 						<i class="fas fa-users fa-2x text-gray-300"></i>
@@ -32,7 +32,7 @@
 				<div class="row no-gutters align-items-center">
 					<div class="col mr-2">
 						<div class="text-xs font-weight-bold text-success text-uppercase mb-1">Klasör Sayısı</div>
-						<div class="h5 mb-0 font-weight-bold text-gray-800">@ViewBag.FolderCount</div>
+						<div class="h5 mb-0 font-weight-bold text-gray-800" id="folderCount">@ViewBag.FolderCount</div>
 					</div>
 					<div class="col-auto">
 						<i class="fas fa-folder fa-2x text-gray-300"></i>
@@ -49,7 +49,7 @@
 				<div class="row no-gutters align-items-center">
 					<div class="col mr-2">
 						<div class="text-xs font-weight-bold text-info text-uppercase mb-1">Dosya Sayısı</div>
-						<div class="h5 mb-0 font-weight-bold text-gray-800">@ViewBag.FileCount</div>
+						<div class="h5 mb-0 font-weight-bold text-gray-800" id="fileCount">@ViewBag.FileCount</div>
 					</div>
 					<div class="col-auto">
 						<i class="fas fa-file fa-2x text-gray-300"></i>
@@ -66,7 +66,7 @@
 				<div class="row no-gutters align-items-center">
 					<div class="col mr-2">
 						<div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Kullanılan Alan</div>
-						<div class="h5 mb-0 font-weight-bold text-gray-800">@(totalSize >= 1048576 ? (totalSize / 1048576.0).ToString("0.0") + " MB" : (totalSize / 1024.0).ToString("0.0") + " KB")</div>
+						<div class="h5 mb-0 font-weight-bold text-gray-800" id="totalSize">@(totalSize >= 1048576 ? (totalSize / 1048576.0).ToString("0.0") + " MB" : (totalSize / 1024.0).ToString("0.0") + " KB")</div>
 					</div>
 					<div class="col-auto">
 						<i class="fas fa-hdd fa-2x text-gray-300"></i>
@@ -76,6 +76,13 @@
 		</div>
 	</div>
 
+</div>
+
+<!-- SignalR mesaj kutusu -->
+<div class="row">
+	<div class="col-md-6">
+		<div id="divResult"></div>
+	</div>
 </div>
 
 <div class="row">
@@ -117,3 +124,36 @@
 		</div>
 	</div>
 </div>
+
+@section Scripts {
+	<script>
+		// HUB Bağlantı
+		var connectionHub = new signalR.HubConnectionBuilder()
+			.withUrl("/general-hub", signalR.HttpTransportType.WebSockets)
+			.configureLogging(signalR.LogLevel.Information)
+			.build();
+
+		// Sayılar değişince 4 kart güncellenir, mesaj gösterilip soldurulur
+		connectionHub.on("onStatsChange", (userCount, folderCount, fileCount, totalSize, message) => {
+			$("#userCount").html(userCount);
+			$("#folderCount").html(folderCount);
+			$("#fileCount").html(fileCount);
+			$("#totalSize").html(totalSize);
+			$("#divResult")
+				.show()
+				.removeClass()
+				.addClass("alert alert-info")
+				.text(message) // .text: mesajdaki dosya/klasör adı HTML olarak çalıştırılmaz
+				.fadeOut(5000);
+		});
+
+		// start connection
+		function fullfilled() {
+			console.log("Bağlantı Başarılı");
+		}
+		function rejected() {
+			console.log("Bağlantı Hatalı");
+		}
+		connectionHub.start().then(fullfilled, rejected);
+	</script>
+}

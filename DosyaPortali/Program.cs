@@ -1,6 +1,7 @@
 using System.Reflection;
 using AspNetCoreHero.ToastNotification;
 using AspNetCoreHero.ToastNotification.Extensions;
+using DosyaPortali.Hubs;
 using DosyaPortali.Localisation;
 using DosyaPortali.Models;
 using DosyaPortali.Repositories;
@@ -61,6 +62,8 @@ builder.Services.ConfigureApplicationCookie(opt =>
 
 builder.Services.AddSingleton<IFileProvider>(new PhysicalFileProvider(Directory.GetCurrentDirectory()));
 
+builder.Services.AddSignalR();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -82,5 +85,6 @@ app.UseNotyf();
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
+app.MapHub<GeneralHub>("/general-hub");
 
 app.Run();

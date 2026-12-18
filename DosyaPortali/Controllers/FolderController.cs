@@ -1,11 +1,13 @@
 using AspNetCoreHero.ToastNotification.Abstractions;
 using AutoMapper;
+using DosyaPortali.Hubs;
 using DosyaPortali.Models;
 using DosyaPortali.Repositories;
 using DosyaPortali.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 
 namespace DosyaPortali.Controllers
 {
@@ -17,14 +19,16 @@ namespace DosyaPortali.Controllers
         private readonly IMapper _mapper;
         private readonly INotyfService _notyf;
         private readonly UserManager<AppUser> _userManager;
+        private readonly IHubContext<GeneralHub> _generalHub;
 
-        public FolderController(FolderRepository folderRepository, FileItemRepository fileItemRepository, IMapper mapper, INotyfService notyf, UserManager<AppUser> userManager)
+        public FolderController(FolderRepository folderRepository, FileItemRepository fileItemRepository, IMapper mapper, INotyfService notyf, UserManager<AppUser> userManager, IHubContext<GeneralHub> generalHub)
         {
             _folderRepository = folderRepository;
             _fileItemRepository = fileItemRepository;
             _mapper = mapper;
             _notyf = notyf;
             _userManager = userManager;
+            _generalHub = generalHub;
         }
 
         public async Task<IActionResult> Index()
@@ -66,6 +70,7 @@ namespace DosyaPortali.Controllers
             folder.Created = DateTime.Now;
             folder.Updated = DateTime.Now;
             await _folderRepository.AddAsync(folder);
+            await GeneralHub.SendStats(_generalHub, _userManager, _folderRepository, _fileItemRepository, "Klasör Eklendi: " + folder.Name + " (" + User.Identity.Name + ")");
             _notyf.Success("Klasör Eklendi.");
             return RedirectToAction("Index");
         }
@@ -96,6 +101,7 @@ namespace DosyaPortali.Controllers
             folder.IsActive = model.IsActive;
             folder.Updated = DateTime.Now;
             await _folderRepository.UpdateAsync(folder);
+            await GeneralHub.SendStats(_generalHub, _userManager, _folderRepository, _fileItemRepository, "Klasör Güncellendi: " + folder.Name + " (" + User.Identity.Name + ")");
             _notyf.Success("Klasör Güncellendi.");
             return RedirectToAction("Index");
         }
@@ -126,6 +132,7 @@ namespace DosyaPortali.Controllers
             }
 
             await _folderRepository.DeleteAsync(model.Id);
+            await GeneralHub.SendStats(_generalHub, _userManager, _folderRepository, _fileItemRepository, "Klasör Silindi: " + folder.Name + " (" + User.Identity.Name + ")");
             _notyf.Success("Klasör Silindi.");
             return RedirectToAction("Index");
         }

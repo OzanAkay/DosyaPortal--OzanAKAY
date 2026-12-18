@@ -1,11 +1,13 @@
 using System.Diagnostics;
 using System.Security.Claims;
 using AspNetCoreHero.ToastNotification.Abstractions;
+using DosyaPortali.Hubs;
 using DosyaPortali.Models;
 using DosyaPortali.Repositories;
 using DosyaPortali.ViewModels;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.FileProviders;
 
 namespace DosyaPortali.Controllers
@@ -16,15 +18,19 @@ namespace DosyaPortali.Controllers
         private readonly INotyfService _notyf;
         private readonly IFileProvider _fileProvider;
         private readonly UserManager<AppUser> _userManager;
+        private readonly FolderRepository _folderRepository;
+        private readonly IHubContext<GeneralHub> _generalHub;
         private readonly SignInManager<AppUser> _signInManager;
         private readonly FileItemRepository _fileItemRepository;
 
-        public HomeController(ILogger<HomeController> logger, INotyfService notyf, IFileProvider fileProvider, UserManager<AppUser> userManager, SignInManager<AppUser> signInManager, FileItemRepository fileItemRepository)
+        public HomeController(ILogger<HomeController> logger, INotyfService notyf, IFileProvider fileProvider, UserManager<AppUser> userManager, SignInManager<AppUser> signInManager, FileItemRepository fileItemRepository, FolderRepository folderRepository, IHubContext<GeneralHub> generalHub)
         {
             _logger = logger;
             _notyf = notyf;
             _fileProvider = fileProvider;
             _userManager = userManager;
+            _folderRepository = folderRepository;
+            _generalHub = generalHub;
             _signInManager = signInManager;
             _fileItemRepository = fileItemRepository;
         }
@@ -146,6 +152,7 @@ namespace DosyaPortali.Controllers
             // Kayıt olan herkes Uye rolündedir
             await _userManager.AddToRoleAsync(user, "Uye");
 
+            await GeneralHub.SendStats(_generalHub, _userManager, _folderRepository, _fileItemRepository, "Yeni Üye Kaydoldu: " + user.UserName);
             _notyf.Success("Üye Kaydı Yapılmıştır. Oturum Açınız.");
             return RedirectToAction("Login");
         }

@@ -1,11 +1,13 @@
 using AspNetCoreHero.ToastNotification.Abstractions;
 using AutoMapper;
+using DosyaPortali.Hubs;
 using DosyaPortali.Models;
 using DosyaPortali.Repositories;
 using DosyaPortali.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.FileProviders;
 
@@ -20,10 +22,11 @@ namespace DosyaPortali.Controllers
         private readonly IMapper _mapper;
         private readonly INotyfService _notyf;
         private readonly UserManager<AppUser> _userManager;
+        private readonly IHubContext<GeneralHub> _generalHub;
         private readonly IFileProvider _fileProvider;
         private readonly IConfiguration _config;
 
-        public FileItemController(FileItemRepository fileItemRepository, FolderRepository folderRepository, FileTypeRepository fileTypeRepository, IMapper mapper, INotyfService notyf, UserManager<AppUser> userManager, IFileProvider fileProvider, IConfiguration config)
+        public FileItemController(FileItemRepository fileItemRepository, FolderRepository folderRepository, FileTypeRepository fileTypeRepository, IMapper mapper, INotyfService notyf, UserManager<AppUser> userManager, IFileProvider fileProvider, IConfiguration config, IHubContext<GeneralHub> generalHub)
         {
             _fileItemRepository = fileItemRepository;
             _folderRepository = folderRepository;
@@ -31,6 +34,7 @@ namespace DosyaPortali.Controllers
             _mapper = mapper;
             _notyf = notyf;
             _userManager = userManager;
+            _generalHub = generalHub;
             _fileProvider = fileProvider;
             _config = config;
         }
@@ -138,6 +142,7 @@ namespace DosyaPortali.Controllers
             fileItem.Created = DateTime.Now;
             fileItem.Updated = DateTime.Now;
             await _fileItemRepository.AddAsync(fileItem);
+            await GeneralHub.SendStats(_generalHub, _userManager, _folderRepository, _fileItemRepository, "Dosya Yüklendi: " + fileItem.Name + fileItem.Extension + " (" + User.Identity.Name + ")");
             _notyf.Success("Dosya Yüklendi.");
             return RedirectToAction("Index");
         }
@@ -163,6 +168,7 @@ namespace DosyaPortali.Controllers
             fileItem.FolderId = model.FolderId;
             fileItem.Updated = DateTime.Now;
             await _fileItemRepository.UpdateAsync(fileItem);
+            await GeneralHub.SendStats(_generalHub, _userManager, _folderRepository, _fileItemRepository, "Dosya Güncellendi: " + fileItem.Name + fileItem.Extension + " (" + User.Identity.Name + ")");
             _notyf.Success("Dosya Güncellendi.");
             return RedirectToAction("Index");
         }
@@ -192,6 +198,7 @@ namespace DosyaPortali.Controllers
             {
                 System.IO.File.Delete(filePath);
             }
+            await GeneralHub.SendStats(_generalHub, _userManager, _folderRepository, _fileItemRepository, "Dosya Silindi: " + fileItem.Name + fileItem.Extension + " (" + User.Identity.Name + ")");
             _notyf.Success("Dosya Silindi.");
             return RedirectToAction("Index");
         }
