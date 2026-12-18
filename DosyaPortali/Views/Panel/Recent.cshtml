@@ -1,0 +1,54 @@
+@model List<FileItemModel>
+@{
+	Layout = "_LayoutUser";
+}
+
+<div class="row">
+	<div class="col-md-12">
+		<div class="card">
+			<div class="card-header"><h3>Son Dosyalar <small class="text-muted">(son yüklenen 10 dosya)</small></h3></div>
+			<div class="card-body">
+				<table class="table table-hover">
+					<thead>
+						<tr>
+							<th>Adı</th>
+							<th>Klasör</th>
+							<th>Boyut</th>
+							<th>Yüklenme Tarihi</th>
+							<th>İndir</th>
+						</tr>
+					</thead>
+					<tbody>
+						@foreach (var fileItem in Model)
+						{
+							<tr>
+								<td>
+									<form asp-action="ToggleStar" asp-route-id="@fileItem.Id" method="post" class="d-inline">
+										<input type="hidden" name="returnAction" value="Recent" />
+										<button type="submit" class="btn btn-link btn-sm p-0 mr-1" title="@(fileItem.IsStarred ? "Yıldızı Kaldır" : "Yıldızla")">
+											<i class="@(fileItem.IsStarred ? "fas text-warning" : "far text-gray-500") fa-star"></i>
+										</button>
+									</form>
+									@fileItem.Name@fileItem.Extension
+								</td>
+								<td>@fileItem.FolderName</td>
+								<td>@(fileItem.Size >= 1048576 ? (fileItem.Size / 1048576.0).ToString("0.0") + " MB" : (fileItem.Size / 1024.0).ToString("0.0") + " KB")</td>
+								<td>@fileItem.Created.ToString("dd.MM.yyyy HH:mm")</td>
+								<td>
+									<a href="~/uploads/@fileItem.FileUrl" download="@(fileItem.Name + fileItem.Extension)" class="btn btn-outline-success btn-sm">İndir</a>
+								</td>
+							</tr>
+						}
+						@if (Model.Count == 0)
+						{
+							<tr>
+								<td colspan="5" class="text-center text-muted">Henüz dosya yüklemediniz.</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+			<div class="card-footer">Dosya Sayısı : @Model.Count</div>
+		</div>
+	</div>
+</div>

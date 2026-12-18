@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using AspNetCoreHero.ToastNotification.Abstractions;
 using AutoMapper;
 using DosyaPortali.Hubs;
@@ -24,12 +23,11 @@ namespace DosyaPortali.Controllers
         private readonly UserManager<AppUser> _userManager;
         private readonly FolderRepository _folderRepository;
         private readonly IHubContext<GeneralHub> _generalHub;
-        private readonly SignInManager<AppUser> _signInManager;
         private readonly RoleManager<AppRole> _roleManager;
         private readonly FileItemRepository _fileItemRepository;
         private readonly SharedFileRepository _sharedFileRepository;
 
-        public UserController(IMapper mapper, INotyfService notyf, IFileProvider fileProvider, UserManager<AppUser> userManager, SignInManager<AppUser> signInManager, RoleManager<AppRole> roleManager, FileItemRepository fileItemRepository, SharedFileRepository sharedFileRepository, FolderRepository folderRepository, IHubContext<GeneralHub> generalHub)
+        public UserController(IMapper mapper, INotyfService notyf, IFileProvider fileProvider, UserManager<AppUser> userManager, RoleManager<AppRole> roleManager, FileItemRepository fileItemRepository, SharedFileRepository sharedFileRepository, FolderRepository folderRepository, IHubContext<GeneralHub> generalHub)
         {
             _mapper = mapper;
             _notyf = notyf;
@@ -37,7 +35,6 @@ namespace DosyaPortali.Controllers
             _userManager = userManager;
             _folderRepository = folderRepository;
             _generalHub = generalHub;
-            _signInManager = signInManager;
             _roleManager = roleManager;
             _fileItemRepository = fileItemRepository;
             _sharedFileRepository = sharedFileRepository;
@@ -239,98 +236,6 @@ namespace DosyaPortali.Controllers
             await GeneralHub.SendStats(_generalHub, _userManager, _folderRepository, _fileItemRepository, "Üye Silindi: " + user.UserName + " (" + User.Identity.Name + ")");
             _notyf.Success("Üye Silindi.");
             return RedirectToAction("Index");
-        }
-
-        public async Task<IActionResult> Profile()
-        {
-            // Giriş yapan kullanıcı Id ile bulunur (kullanıcı adı değişse de bozulmaz)
-            var user = await _userManager.FindByIdAsync(_userManager.GetUserId(User));
-            var userModel = _mapper.Map<RegisterModel>(user);
-            ViewBag.PhotoUrl = user.PhotoUrl;
-            return View(userModel);
-        }
-
-        [HttpPost]
-        public async Task<IActionResult> Profile(RegisterModel model)
-        {
-            var user = await _userManager.FindByIdAsync(_userManager.GetUserId(User));
-            ViewBag.PhotoUrl = user.PhotoUrl;
-
-            // Parola isteğe bağlı: boş bırakılırsa eski parola korunur
-            ModelState.Remove("Password");
-            ModelState.Remove("PasswordConfirm");
-            if (!ModelState.IsValid)
-            {
-                return View(model);
-            }
-            if (model.Password != model.PasswordConfirm)
-            {
-                _notyf.Error("Parola ve Parola Tekrar Aynı Değildir!");
-                return View(model);
-            }
-
-            // Yeni fotoğraf seçilmişse yeni Guid adı; seçilmemişse mevcut fotoğraf kalır
-            var oldPhotoUrl = user.PhotoUrl;
-            var photoUrl = user.PhotoUrl;
-            if (model.PhotoFile != null)
-            {
-                var extension = Path.GetExtension(model.PhotoFile.FileName).ToLower();
-                if (extension != ".jpg" && extension != ".jpeg" && extension != ".png")
-                {
-                    _notyf.Error("Fotoğraf .jpg veya .png Olmalıdır!");
-                    return View(model);
-                }
-                photoUrl = Guid.NewGuid().ToString() + extension;
-            }
-
-            // Yeni parola Identity kurallarına uymazsa hiçbir şey değişmez
-            if (!string.IsNullOrEmpty(model.Password))
-            {
-                var token = await _userManager.GeneratePasswordResetTokenAsync(user);
-                var passwordResult = await _userManager.ResetPasswordAsync(user, token, model.Password);
-                if (!passwordResult.Succeeded)
-                {
-                    ShowErrors(passwordResult);
-                    return View(model);
-                }
-            }
-
-            user.FullName = model.FullName;
-            user.UserName = model.UserName;
-            user.Email = model.Email;
-            user.PhotoUrl = photoUrl;
-            var identityResult = await _userManager.UpdateAsync(user);
-            if (!identityResult.Succeeded)
-            {
-                ShowErrors(identityResult);
-                return View(model);
-            }
-
-            if (model.PhotoFile != null)
-            {
-                using (var stream = new FileStream(Path.Combine(PhotosPath(), photoUrl), FileMode.Create))
-                {
-                    model.PhotoFile.CopyTo(stream);
-                }
-                DeletePhoto(oldPhotoUrl);
-
-                // Topbar'daki fotoğraf claim'i de güncellenir
-                var claims = await _userManager.GetClaimsAsync(user);
-                var photoClaim = claims.FirstOrDefault(c => c.Type == "PhotoUrl");
-                if (photoClaim == null)
-                {
-                    await _userManager.AddClaimAsync(user, new Claim("PhotoUrl", photoUrl));
-                }
-                else
-                {
-                    await _userManager.ReplaceClaimAsync(user, photoClaim, new Claim("PhotoUrl", photoUrl));
-                }
-            }
-
-            // Çerezdeki bilgiler (ad, fotoğraf) eskidi: oturumu kapat, yeniden giriş yapılsın
-            await _signInManager.SignOutAsync();
-            _notyf.Success("Bilgileriniz Güncellendi. Yeniden Oturum Açınız.");
-            return RedirectToAction("Login", "Home");
         }
 
         public async Task<IActionResult> UserRole(string id)

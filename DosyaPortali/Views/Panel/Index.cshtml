@@ -43,9 +43,14 @@
 <div class="row">
 	<div class="col-md-12">
 		<div class="card">
-			<div class="card-header">
-				<h3>
-					@if (ViewBag.FolderName != null)
+			<div class="card-header d-flex justify-content-between align-items-center">
+				<h3 class="mb-0">
+					@if (ViewBag.Q != null)
+					{
+						<span>“@ViewBag.Q” için @Model.Count sonuç</span>
+						<a asp-action="Index" class="btn btn-outline-secondary btn-sm ml-2">Aramayı Temizle</a>
+					}
+					else if (ViewBag.FolderName != null)
 					{
 						<span>@ViewBag.FolderName</span>
 						<a asp-action="Index" class="btn btn-outline-secondary btn-sm ml-2">Tüm Dosyalar</a>
@@ -55,6 +60,11 @@
 						<span>Tüm Dosyalar</span>
 					}
 				</h3>
+				<!-- Arama: bütün dosyalarımda, adında geçen -->
+				<form asp-action="Index" method="get" class="form-inline">
+					<input type="text" name="q" value="@ViewBag.Q" class="form-control form-control-sm mr-2" placeholder="Dosya adı ara..." />
+					<button type="submit" class="btn btn-outline-primary btn-sm"><i class="fas fa-search"></i> Ara</button>
+				</form>
 			</div>
 			<div class="card-body">
 				<table class="table table-hover">
@@ -72,6 +82,12 @@
 						{
 							<tr>
 								<td>
+									<form asp-action="ToggleStar" asp-route-id="@fileItem.Id" method="post" class="d-inline">
+										<input type="hidden" name="returnAction" value="Index" />
+										<button type="submit" class="btn btn-link btn-sm p-0 mr-1" title="@(fileItem.IsStarred ? "Yıldızı Kaldır" : "Yıldızla")">
+											<i class="@(fileItem.IsStarred ? "fas text-warning" : "far text-gray-500") fa-star"></i>
+										</button>
+									</form>
 									@fileItem.Name@fileItem.Extension
 									@if (fileItem.ShareToken != null)
 									{

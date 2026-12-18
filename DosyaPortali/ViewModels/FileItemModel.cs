@@ -26,6 +26,9 @@ namespace DosyaPortali.ViewModels
         [Display(Name = "Sahibi")]
         public string? OwnerName { get; set; }
 
+        [Display(Name = "Yıldızlı")]
+        public bool IsStarred { get; set; }
+
         // Paylaşım linki (boşsa paylaşılmıyor)
         public string? ShareToken { get; set; }
 

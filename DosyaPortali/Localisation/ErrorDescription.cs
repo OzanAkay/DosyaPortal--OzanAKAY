@@ -17,6 +17,10 @@ namespace DosyaPortali.Localisation
         {
             return new() { Code = "InvalidUserName", Description = $"{userName}, kullanıcı adı geçersizdir! Yalnızca İngilizce harf, rakam ve - . _ @ + kullanılabilir." };
         }
+        public override IdentityError PasswordMismatch()
+        {
+            return new IdentityError { Code = "PasswordMismatch", Description = "Mevcut Parola Hatalıdır!" };
+        }
         public override IdentityError PasswordRequiresNonAlphanumeric()
         {
             return new() { Code = "PasswordRequiresNonAlphanumeric", Description = "Parola en az bir alfanumerik olmayan karakter içermelidir!" };

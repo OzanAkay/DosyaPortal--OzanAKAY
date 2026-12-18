@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using AspNetCoreHero.ToastNotification.Abstractions;
 using AutoMapper;
 using DosyaPortali.Hubs;
@@ -24,11 +25,12 @@ namespace DosyaPortali.Controllers
         private readonly IMapper _mapper;
         private readonly INotyfService _notyf;
         private readonly UserManager<AppUser> _userManager;
+        private readonly SignInManager<AppUser> _signInManager;
         private readonly IHubContext<GeneralHub> _generalHub;
         private readonly IFileProvider _fileProvider;
         private readonly IConfiguration _config;
 
-        public PanelController(FileItemRepository fileItemRepository, FolderRepository folderRepository, FileTypeRepository fileTypeRepository, SharedFileRepository sharedFileRepository, IMapper mapper, INotyfService notyf, UserManager<AppUser> userManager, IFileProvider fileProvider, IConfiguration config, IHubContext<GeneralHub> generalHub)
+        public PanelController(FileItemRepository fileItemRepository, FolderRepository folderRepository, FileTypeRepository fileTypeRepository, SharedFileRepository sharedFileRepository, IMapper mapper, INotyfService notyf, UserManager<AppUser> userManager, SignInManager<AppUser> signInManager, IFileProvider fileProvider, IConfiguration config, IHubContext<GeneralHub> generalHub)
         {
             _fileItemRepository = fileItemRepository;
             _folderRepository = folderRepository;
@@ -37,6 +39,7 @@ namespace DosyaPortali.Controllers
             _mapper = mapper;
             _notyf = notyf;
             _userManager = userManager;
+            _signInManager = signInManager;
             _generalHub = generalHub;
             _fileProvider = fileProvider;
             _config = config;
@@ -94,8 +97,8 @@ namespace DosyaPortali.Controllers
             return RedirectToAction("Index");
         }
 
-        // Dosyalarım: üstte klasörler, altta (çöpte olmayan) dosyalar; folderId verilirse o klasörün dosyaları
-        public async Task<IActionResult> Index(int? folderId)
+        // Dosyalarım: üstte klasörler, altta (çöpte olmayan) dosyalar; folderId verilirse o klasörün dosyaları, q verilirse adında q geçen dosyalar
+        public async Task<IActionResult> Index(int? folderId, string q)
         {
             var userId = CurrentUserId();
             if (folderId != null)
@@ -116,8 +119,15 @@ namespace DosyaPortali.Controllers
             }
             ViewBag.Folders = folderModels;
             ViewBag.FolderId = folderId;
+            ViewBag.Q = q;
 
-            var fileItems = _fileItemRepository.Where(s => s.UserId == userId && s.IsDeleted == false).ToList();
+            var query = _fileItemRepository.Where(s => s.UserId == userId && s.IsDeleted == false);
+            // Arama: Contains SQL'de LIKE olur (büyük/küçük harf fark etmez)
+            if (!string.IsNullOrEmpty(q))
+            {
+                query = query.Where(s => s.Name.Contains(q));
+            }
+            var fileItems = query.ToList();
             if (folderId != null)
             {
                 fileItems = fileItems.Where(s => s.FolderId == folderId).ToList();
@@ -590,6 +600,191 @@ namespace DosyaPortali.Controllers
             }
             QuotaInfo();
             return View(sharedFileModels);
+        }
+
+        // Yıldızla / yıldızı kaldır; basılan sayfaya (Dosyalarım, Son Dosyalar, Yıldızlı) geri döner
+        [HttpPost]
+        public async Task<IActionResult> ToggleStar(int id, string returnAction)
+        {
+            var fileItem = await _fileItemRepository.GetByIdAsync(id);
+            if (fileItem == null || fileItem.UserId != CurrentUserId() || fileItem.IsDeleted)
+            {
+                return NoPermission();
+            }
+            fileItem.IsStarred = !fileItem.IsStarred;
+            fileItem.Updated = DateTime.Now;
+            await _fileItemRepository.UpdateAsync(fileItem);
+            _notyf.Success(fileItem.IsStarred ? "Dosya Yıldızlandı." : "Yıldız Kaldırıldı.");
+
+            // Yalnız bu iki sayfaya dönülür, başka adrese yönlendirilmez
+            if (returnAction == "Starred" || returnAction == "Recent")
+            {
+                return RedirectToAction(returnAction);
+            }
+            return RedirectToAction("Index", new { folderId = fileItem.FolderId });
+        }
+
+        // Kendi (çöpte olmayan) dosyalarını klasör adıyla modele çevirir
+        private List<FileItemModel> FileItemModels(List<FileItem> fileItems)
+        {
+            var userId = CurrentUserId();
+            var folders = _folderRepository.Where(s => s.UserId == userId).ToList();
+            var fileItemModels = _mapper.Map<List<FileItemModel>>(fileItems);
+            foreach (var fileItem in fileItemModels)
+            {
+                fileItem.FolderName = folders.First(x => x.Id == fileItem.FolderId).Name;
+            }
+            return fileItemModels;
+        }
+
+        public IActionResult Starred()
+        {
+            var userId = CurrentUserId();
+            var fileItems = _fileItemRepository.Where(s => s.UserId == userId && s.IsStarred && s.IsDeleted == false).ToList();
+            QuotaInfo();
+            return View(FileItemModels(fileItems));
+        }
+
+        // Son Dosyalar: en son yüklenen 10 dosya
+        public IActionResult Recent()
+        {
+            var userId = CurrentUserId();
+            var fileItems = _fileItemRepository.Where(s => s.UserId == userId && s.IsDeleted == false).OrderByDescending(s => s.Created).Take(10).ToList();
+            QuotaInfo();
+            return View(FileItemModels(fileItems));
+        }
+
+        // wwwroot/userPhotos klasörünün tam yolu
+        private string PhotosPath()
+        {
+            var rootFolder = _fileProvider.GetDirectoryContents("wwwroot");
+            return rootFolder.First(x => x.Name == "userPhotos").PhysicalPath;
+        }
+
+        // Identity hatalarını (Türkçe, ErrorDescription) bildirim olarak gösterir
+        private void ShowErrors(IdentityResult identityResult)
+        {
+            foreach (var item in identityResult.Errors)
+            {
+                ModelState.AddModelError("", item.Description);
+                _notyf.Error(item.Description);
+            }
+        }
+
+        // Profil: ad, kullanıcı adı, e-posta, fotoğraf (Admin ve Uye)
+        public async Task<IActionResult> Profile()
+        {
+            // Giriş yapan kullanıcı Id ile bulunur (kullanıcı adı değişse de bozulmaz)
+            var user = await _userManager.FindByIdAsync(CurrentUserId());
+            var userModel = _mapper.Map<RegisterModel>(user);
+            ViewBag.PhotoUrl = user.PhotoUrl;
+            QuotaInfo();
+            return View(userModel);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Profile(RegisterModel model)
+        {
+            var user = await _userManager.FindByIdAsync(CurrentUserId());
+            ViewBag.PhotoUrl = user.PhotoUrl;
+            QuotaInfo();
+
+            // Parola bu formda yok: ayrı sayfada (ChangePassword) değiştirilir
+            ModelState.Remove("Password");
+            ModelState.Remove("PasswordConfirm");
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
+            // Yeni fotoğraf seçilmişse yeni Guid adı; seçilmemişse mevcut fotoğraf kalır
+            var oldPhotoUrl = user.PhotoUrl;
+            var photoUrl = user.PhotoUrl;
+            if (model.PhotoFile != null)
+            {
+                var extension = Path.GetExtension(model.PhotoFile.FileName).ToLower();
+                if (extension != ".jpg" && extension != ".jpeg" && extension != ".png")
+                {
+                    _notyf.Error("Fotoğraf .jpg veya .png Olmalıdır!");
+                    return View(model);
+                }
+                photoUrl = Guid.NewGuid().ToString() + extension;
+            }
+
+            user.FullName = model.FullName;
+            user.UserName = model.UserName;
+            user.Email = model.Email;
+            user.PhotoUrl = photoUrl;
+            var identityResult = await _userManager.UpdateAsync(user);
+            if (!identityResult.Succeeded)
+            {
+                ShowErrors(identityResult);
+                return View(model);
+            }
+
+            if (model.PhotoFile != null)
+            {
+                using (var stream = new FileStream(Path.Combine(PhotosPath(), photoUrl), FileMode.Create))
+                {
+                    model.PhotoFile.CopyTo(stream);
+                }
+                // Eski fotoğraf diskten silinir (varsayılan no-img.png silinmez)
+                if (oldPhotoUrl != "no-img.png" && System.IO.File.Exists(Path.Combine(PhotosPath(), oldPhotoUrl)))
+                {
+                    System.IO.File.Delete(Path.Combine(PhotosPath(), oldPhotoUrl));
+                }
+
+                // Topbar'daki fotoğraf claim'i de güncellenir
+                var claims = await _userManager.GetClaimsAsync(user);
+                var photoClaim = claims.FirstOrDefault(c => c.Type == "PhotoUrl");
+                if (photoClaim == null)
+                {
+                    await _userManager.AddClaimAsync(user, new Claim("PhotoUrl", photoUrl));
+                }
+                else
+                {
+                    await _userManager.ReplaceClaimAsync(user, photoClaim, new Claim("PhotoUrl", photoUrl));
+                }
+            }
+
+            // Çerezdeki bilgiler (ad, fotoğraf) eskidi: oturumu kapat, yeniden giriş yapılsın
+            await _signInManager.SignOutAsync();
+            _notyf.Success("Bilgileriniz Güncellendi. Yeniden Oturum Açınız.");
+            return RedirectToAction("Login", "Home");
+        }
+
+        public IActionResult ChangePassword()
+        {
+            QuotaInfo();
+            return View();
+        }
+
+        // Parola değişikliği: mevcut parola doğrulanır (ChangePasswordAsync)
+        [HttpPost]
+        public async Task<IActionResult> ChangePassword(PasswordModel model)
+        {
+            QuotaInfo();
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+            if (model.Password != model.PasswordConfirm)
+            {
+                _notyf.Error("Yeni Parola ve Yeni Parola Tekrar Aynı Değildir!");
+                return View(model);
+            }
+
+            var user = await _userManager.FindByIdAsync(CurrentUserId());
+            var identityResult = await _userManager.ChangePasswordAsync(user, model.CurrentPassword, model.Password);
+            if (!identityResult.Succeeded)
+            {
+                ShowErrors(identityResult);
+                return View(model);
+            }
+
+            await _signInManager.SignOutAsync();
+            _notyf.Success("Parolanız Değiştirildi. Yeniden Oturum Açınız.");
+            return RedirectToAction("Login", "Home");
         }
     }
 }
