@@ -35,10 +35,10 @@ namespace DosyaPortali.Controllers
             _config = config;
         }
 
-        // Klasör dropdown'unu doldurur (hata durumunda form tekrar açılırken de gerekir)
-        private async Task FolderList()
+        // Klasör dropdown'unu doldurur: yalnız verilen kullanıcının klasörleri (hata durumunda form tekrar açılırken de gerekir)
+        private void FolderList(string userId)
         {
-            var folders = await _folderRepository.GetAllAsync();
+            var folders = _folderRepository.Where(s => s.UserId == userId).ToList();
             ViewBag.Folders = folders.Select(x => new SelectListItem
             {
                 Text = x.Name,
@@ -62,20 +62,23 @@ namespace DosyaPortali.Controllers
             {
                 var folder = await _folderRepository.GetByIdAsync(fileItem.FolderId);
                 fileItem.FolderName = folder.Name;
+                var owner = await _userManager.FindByIdAsync(fileItem.UserId);
+                fileItem.OwnerName = owner.UserName;
             }
             return View(fileItemModels);
         }
 
-        public async Task<IActionResult> Add()
+        public IActionResult Add()
         {
-            await FolderList();
+            // Yönetici kendi adına, kendi klasörlerine yükler
+            FolderList(_userManager.GetUserId(User));
             return View();
         }
 
         [HttpPost]
         public async Task<IActionResult> Add(FileItemModel model)
         {
-            await FolderList();
+            FolderList(_userManager.GetUserId(User));
             if (!ModelState.IsValid)
             {
                 // Çok büyük dosyada (~28 MB üstü) form okunamaz, ModelState geçersiz olur
@@ -143,7 +146,8 @@ namespace DosyaPortali.Controllers
         {
             var fileItem = await _fileItemRepository.GetByIdAsync(id);
             var fileItemModel = _mapper.Map<FileItemModel>(fileItem);
-            await FolderList();
+            // Dosya yalnız sahibinin klasörleri arasında taşınabilir
+            FolderList(fileItem.UserId);
             return View(fileItemModel);
         }
 

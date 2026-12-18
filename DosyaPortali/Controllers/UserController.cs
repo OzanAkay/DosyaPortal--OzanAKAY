@@ -2,10 +2,12 @@ using System.Security.Claims;
 using AspNetCoreHero.ToastNotification.Abstractions;
 using AutoMapper;
 using DosyaPortali.Models;
+using DosyaPortali.Repositories;
 using DosyaPortali.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 
@@ -19,14 +21,30 @@ namespace DosyaPortali.Controllers
         private readonly IFileProvider _fileProvider;
         private readonly UserManager<AppUser> _userManager;
         private readonly SignInManager<AppUser> _signInManager;
+        private readonly RoleManager<AppRole> _roleManager;
+        private readonly FileItemRepository _fileItemRepository;
+        private readonly SharedFileRepository _sharedFileRepository;
 
-        public UserController(IMapper mapper, INotyfService notyf, IFileProvider fileProvider, UserManager<AppUser> userManager, SignInManager<AppUser> signInManager)
+        public UserController(IMapper mapper, INotyfService notyf, IFileProvider fileProvider, UserManager<AppUser> userManager, SignInManager<AppUser> signInManager, RoleManager<AppRole> roleManager, FileItemRepository fileItemRepository, SharedFileRepository sharedFileRepository)
         {
             _mapper = mapper;
             _notyf = notyf;
             _fileProvider = fileProvider;
             _userManager = userManager;
             _signInManager = signInManager;
+            _roleManager = roleManager;
+            _fileItemRepository = fileItemRepository;
+            _sharedFileRepository = sharedFileRepository;
+        }
+
+        // Yetki dropdown'unu rol tablosundan doldurur (yeni eklenen roller de gelir)
+        private void RoleList()
+        {
+            ViewBag.Roles = _roleManager.Roles.ToList().Select(x => new SelectListItem
+            {
+                Text = x.Name,
+                Value = x.Name
+            }).ToList();
         }
 
         // wwwroot/userPhotos klasörünün diskteki yolu
@@ -66,7 +84,9 @@ namespace DosyaPortali.Controllers
             foreach (var userModel in userModels)
             {
                 var user = users.First(x => x.Id == userModel.Id);
-                userModel.Role = await _userManager.IsInRoleAsync(user, "Admin") ? "Admin" : "Uye";
+                // Üyenin bütün rolleri virgülle
+                var roles = await _userManager.GetRolesAsync(user);
+                userModel.Role = string.Join(", ", roles);
                 // Kilit tarihi yoksa veya geçmişse aktif
                 userModel.IsActive = user.LockoutEnd == null || user.LockoutEnd < DateTimeOffset.Now;
             }
@@ -75,17 +95,19 @@ namespace DosyaPortali.Controllers
 
         public IActionResult Add()
         {
+            RoleList();
             return View(new UserModel { IsActive = true, Role = "Uye" });
         }
 
         [HttpPost]
         public async Task<IActionResult> Add(UserModel model)
         {
+            RoleList();
             if (!ModelState.IsValid)
             {
                 return View(model);
             }
-            if (model.Role != "Admin" && model.Role != "Uye")
+            if (!await _roleManager.RoleExistsAsync(model.Role))
             {
                 _notyf.Error("Geçersiz Yetki!");
                 return View(model);
@@ -180,12 +202,31 @@ namespace DosyaPortali.Controllers
                 return RedirectToAction("Index");
             }
 
+            if (user.Id == _userManager.GetUserId(User))
+            {
+                _notyf.Error("Kendinizi Silemezsiniz!");
+                return RedirectToAction("Index");
+            }
             if (await _userManager.IsInRoleAsync(user, "Admin"))
             {
                 _notyf.Error("Yönetici Üye Silinemez!");
                 return RedirectToAction("Index");
             }
+            // FileItems.UserId Restrict: dosyası (çöp kutusundakiler dahil) olan üye silinemez
+            if (_fileItemRepository.Where(s => s.UserId == user.Id).Count() > 0)
+            {
+                _notyf.Error("Dosyası Olan Üye Silinemez!");
+                return RedirectToAction("Index");
+            }
 
+            // Bu üyeyle paylaşılmış dosya kayıtları önce silinir (SharedFiles.UserId Restrict)
+            var sharedFiles = _sharedFileRepository.Where(s => s.UserId == user.Id).ToList();
+            foreach (var sharedFile in sharedFiles)
+            {
+                await _sharedFileRepository.DeleteAsync(sharedFile.Id);
+            }
+
+            // Üyenin boş klasörleri cascade ile silinir
             await _userManager.DeleteAsync(user);
             DeletePhoto(user.PhotoUrl);
             _notyf.Success("Üye Silindi.");
@@ -282,6 +323,50 @@ namespace DosyaPortali.Controllers
             await _signInManager.SignOutAsync();
             _notyf.Success("Bilgileriniz Güncellendi. Yeniden Oturum Açınız.");
             return RedirectToAction("Login", "Home");
+        }
+
+        public async Task<IActionResult> UserRole(string id)
+        {
+            var roles = await _roleManager.Roles.ToListAsync();
+            var user = await _userManager.FindByIdAsync(id);
+            var userRoleModels = new List<UserRoleModel>();
+            foreach (var role in roles)
+            {
+                var userRoleModel = new UserRoleModel();
+                userRoleModel.UserId = id;
+                userRoleModel.RoleId = role.Id;
+                userRoleModel.RoleName = role.Name;
+                userRoleModel.IsInRole = await _userManager.IsInRoleAsync(user, role.Name);
+                userRoleModels.Add(userRoleModel);
+            }
+            ViewBag.UserName = user.UserName;
+            return View(userRoleModels);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> UserRoleAdd(string id, string userId)
+        {
+            var role = await _roleManager.FindByIdAsync(id);
+            var user = await _userManager.FindByIdAsync(userId);
+            await _userManager.AddToRoleAsync(user, role.Name);
+            _notyf.Success(role.Name + " Yetkisi Eklendi.");
+            return RedirectToAction("UserRole", new { id = userId });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> UserRoleDelete(string id, string userId)
+        {
+            var role = await _roleManager.FindByIdAsync(id);
+            var user = await _userManager.FindByIdAsync(userId);
+            // Yönetici kendi Admin yetkisini kaldırıp panelden çıkmasın
+            if (userId == _userManager.GetUserId(User) && role.Name == "Admin")
+            {
+                _notyf.Error("Kendinizden Yönetici Yetkisini Kaldıramazsınız!");
+                return RedirectToAction("UserRole", new { id = userId });
+            }
+            await _userManager.RemoveFromRoleAsync(user, role.Name);
+            _notyf.Success(role.Name + " Yetkisi Kaldırıldı.");
+            return RedirectToAction("UserRole", new { id = userId });
         }
     }
 }

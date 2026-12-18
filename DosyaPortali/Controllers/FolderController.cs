@@ -35,6 +35,8 @@ namespace DosyaPortali.Controllers
             foreach (var folderModel in folderModels)
             {
                 folderModel.FileCount = _fileItemRepository.Where(s => s.FolderId == folderModel.Id).Count();
+                var owner = await _userManager.FindByIdAsync(folderModel.UserId);
+                folderModel.OwnerName = owner.UserName;
             }
             return View(folderModels);
         }
@@ -51,15 +53,16 @@ namespace DosyaPortali.Controllers
             {
                 return View(model);
             }
-            if (_folderRepository.Where(s => s.Name == model.Name).Count() > 0)
+            // Klasörü oluşturan, giriş yapan kullanıcıdır; aynı ad yalnız kendi klasörlerinde aranır
+            var userId = _userManager.GetUserId(User);
+            if (_folderRepository.Where(s => s.Name == model.Name && s.UserId == userId).Count() > 0)
             {
                 _notyf.Error("Girilen Klasör Adı Kayıtlıdır!");
                 return View(model);
             }
 
             var folder = _mapper.Map<Folder>(model);
-            // Klasörü oluşturan, giriş yapan kullanıcıdır
-            folder.UserId = _userManager.GetUserId(User);
+            folder.UserId = userId;
             folder.Created = DateTime.Now;
             folder.Updated = DateTime.Now;
             await _folderRepository.AddAsync(folder);
@@ -81,14 +84,14 @@ namespace DosyaPortali.Controllers
             {
                 return View(model);
             }
-            // Kendisi hariç aynı adlı klasör var mı?
-            if (_folderRepository.Where(s => s.Name == model.Name && s.Id != model.Id).Count() > 0)
+            var folder = await _folderRepository.GetByIdAsync(model.Id);
+            // Klasör sahibinin klasörlerinde, kendisi hariç aynı adlı klasör var mı?
+            if (_folderRepository.Where(s => s.Name == model.Name && s.UserId == folder.UserId && s.Id != model.Id).Count() > 0)
             {
                 _notyf.Error("Girilen Klasör Adı Kayıtlıdır!");
                 return View(model);
             }
 
-            var folder = await _folderRepository.GetByIdAsync(model.Id);
             folder.Name = model.Name;
             folder.IsActive = model.IsActive;
             folder.Updated = DateTime.Now;

@@ -22,6 +22,10 @@ namespace DosyaPortali.ViewModels
 
         public string? UserId { get; set; }
 
+        // Liste ekranında dosya sahibinin kullanıcı adı
+        [Display(Name = "Sahibi")]
+        public string? OwnerName { get; set; }
+
         [Display(Name = "Dosya")]
         public IFormFile? UploadFile { get; set; }
     }

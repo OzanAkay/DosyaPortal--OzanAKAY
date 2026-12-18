@@ -10,6 +10,10 @@ namespace DosyaPortali.ViewModels
 
         public string? UserId { get; set; }
 
+        // Liste ekranında klasör sahibinin kullanıcı adı
+        [Display(Name = "Sahibi")]
+        public string? OwnerName { get; set; }
+
         // Liste ekranında klasördeki dosya sayısı
         [Display(Name = "Dosya Sayısı")]
         public int FileCount { get; set; }

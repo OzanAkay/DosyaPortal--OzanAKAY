@@ -27,14 +27,8 @@
 								<td>@user.UserName</td>
 								<td>@user.Email</td>
 								<td>
-									@if (user.Role == "Admin")
-									{
-										<span class="badge badge-success">Yönetici</span>
-									}
-									else
-									{
-										<span class="badge badge-info">Üye</span>
-									}
+									<span class="badge badge-info">@user.Role</span>
+									<a asp-action="UserRole" asp-route-id="@user.Id" class="btn btn-outline-info btn-sm ml-2">Yetkiler</a>
 								</td>
 								<td>
 									@if (user.IsActive)

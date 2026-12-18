@@ -11,6 +11,7 @@
 						<tr>
 							<th>Id</th>
 							<th>Adı</th>
+							<th>Sahibi</th>
 							<th>Dosya Sayısı</th>
 							<th>Durumu</th>
 							<th>Düzenle - Sil</th>
@@ -22,6 +23,7 @@
 							<tr>
 								<td>@folder.Id</td>
 								<td>@folder.Name</td>
+								<td>@folder.OwnerName</td>
 								<td>@folder.FileCount</td>
 								<td>
 									@if (folder.IsActive)

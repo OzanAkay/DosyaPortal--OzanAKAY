@@ -13,6 +13,10 @@ namespace DosyaPortali.Localisation
         {
             return new() { Code = "DuplicateEmail", Description = $"{email}, E-Posta adresi kayıtlıdır!" };
         }
+        public override IdentityError InvalidUserName(string? userName)
+        {
+            return new() { Code = "InvalidUserName", Description = $"{userName}, kullanıcı adı geçersizdir! Yalnızca İngilizce harf, rakam ve - . _ @ + kullanılabilir." };
+        }
         public override IdentityError PasswordRequiresNonAlphanumeric()
         {
             return new() { Code = "PasswordRequiresNonAlphanumeric", Description = "Parola en az bir alfanumerik olmayan karakter içermelidir!" };
