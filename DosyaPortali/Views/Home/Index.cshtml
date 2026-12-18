@@ -1,31 +1,127 @@
-﻿@{
-	ViewData["Title"] = "Ana Sayfa";
+@{
+    Layout = null;
 }
 
-<div class="row">
-	<div class="col-md-8">
-		<div class="card">
-			<div class="card-header"><h3>Dosya Portalı'na Hoş Geldiniz</h3></div>
-			<div class="card-body">
-				@if (User.Identity.IsAuthenticated)
-				{
-					<p>Merhaba <b>@User.Identity.Name</b>, oturumunuz açık.</p>
-					@if (User.IsInRole("Admin"))
-					{
-						<a asp-controller="Admin" asp-action="Index" class="btn btn-primary">Yönetim Paneli</a>
-					}
-					else
-					{
-						<p class="text-muted">Üye arayüzü (Dosyalarım, Son Dosyalar, Yıldızlı, Çöp Kutusu, Paylaşım Linki) final aşamasında eklenecektir.</p>
-					}
-				}
-				else
-				{
-					<p>Dosyalarınızı klasörlerde saklayın, yükleyin ve indirin.</p>
-					<a asp-action="Login" class="btn btn-primary">Giriş Yap</a>
-					<a asp-action="Register" class="btn btn-outline-primary">Kayıt Ol</a>
-				}
-			</div>
-		</div>
-	</div>
-</div>
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+
+    <title>Dosya Portalı</title>
+
+    <!-- Custom fonts for this template-->
+    <link href="~/sbadmin/vendor/fontawesome-free/css/all.min.css" rel="stylesheet" type="text/css">
+    <link href="https://fonts.googleapis.com/css?family=Nunito:200,200i,300,300i,400,400i,600,600i,700,700i,800,800i,900,900i"
+          rel="stylesheet">
+
+    <!-- Custom styles for this template-->
+    <link href="~/sbadmin/css/sb-admin-2.min.css" rel="stylesheet">
+
+</head>
+
+<body class="bg-white">
+
+    <!-- Üst menü -->
+    <nav class="navbar navbar-expand navbar-light bg-white shadow">
+        <div class="container">
+            <a class="navbar-brand font-weight-bold text-primary" asp-controller="Home" asp-action="Index">
+                <i class="fas fa-folder-open mr-1"></i> Dosya Portalı
+            </a>
+            <div class="ml-auto">
+                @if (User.Identity.IsAuthenticated)
+                {
+                    <span class="mr-2 text-gray-600 small d-none d-md-inline">@User.Identity.Name</span>
+                    <a asp-controller="Home" asp-action="Logout" class="btn btn-outline-secondary btn-sm">Oturumu Kapat</a>
+                }
+                else
+                {
+                    <a asp-controller="Home" asp-action="Login" class="btn btn-outline-primary btn-sm">Giriş Yap</a>
+                    <a asp-controller="Home" asp-action="Register" class="btn btn-primary btn-sm">Kayıt Ol</a>
+                }
+            </div>
+        </div>
+    </nav>
+
+    <!-- Başlık -->
+    <div class="bg-gradient-primary text-white py-5">
+        <div class="container py-4 text-center">
+            <h1 class="display-4 font-weight-bold">Dosyalarınız Her Yerde Yanınızda</h1>
+            <p class="lead mb-4">Dosya Portalı ile belgelerinizi klasörlerde düzenleyin, yükleyin, indirin ve bağlantı ile paylaşın.</p>
+            @if (User.Identity.IsAuthenticated)
+            {
+                <a asp-controller="Panel" asp-action="Index" class="btn btn-light btn-lg mr-2"><i class="fas fa-folder-open mr-1"></i> Dosyalarıma Git</a>
+                @if (User.IsInRole("Admin"))
+                {
+                    <a asp-controller="Admin" asp-action="Index" class="btn btn-outline-light btn-lg">Yönetim Paneli</a>
+                }
+            }
+            else
+            {
+                <a asp-controller="Home" asp-action="Register" class="btn btn-light btn-lg mr-2">Ücretsiz Kayıt Ol</a>
+                <a asp-controller="Home" asp-action="Login" class="btn btn-outline-light btn-lg">Giriş Yap</a>
+            }
+        </div>
+    </div>
+
+    <!-- Özellikler -->
+    <div class="container py-5">
+        <div class="row">
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-primary shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="text-primary mb-2"><i class="fas fa-folder fa-2x"></i></div>
+                        <div class="h5 font-weight-bold text-gray-800">Klasörler</div>
+                        <p class="text-gray-600 mb-0">Dosyalarınızı kendi klasörlerinizde düzenli tutun, adlarını ve yerlerini değiştirin.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-success shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="text-success mb-2"><i class="fas fa-share-alt fa-2x"></i></div>
+                        <div class="h5 font-weight-bold text-gray-800">Paylaşım</div>
+                        <p class="text-gray-600 mb-0">Bir dosyayı bağlantı ile herkese ya da kullanıcı adıyla bir üyeye paylaşın.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-warning shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="text-warning mb-2"><i class="fas fa-trash-restore fa-2x"></i></div>
+                        <div class="h5 font-weight-bold text-gray-800">Çöp Kutusu</div>
+                        <p class="text-gray-600 mb-0">Silinen dosyalar önce çöp kutusuna gider; istediğinizde geri yükleyin ya da kalıcı silin.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-info shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="text-info mb-2"><i class="fas fa-hdd fa-2x"></i></div>
+                        <div class="h5 font-weight-bold text-gray-800">Kota</div>
+                        <p class="text-gray-600 mb-0">Her üyenin bir depolama kotası vardır. Ne kadarını kullandığınızı menüdeki göstergeden izleyin.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alt bilgi -->
+    <footer class="sticky-footer bg-light">
+        <div class="container my-auto">
+            <div class="copyright text-center my-auto">
+                <span>Telif Hakkı &copy; Dosya Portalı 2026</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap core JavaScript-->
+    <script src="~/sbadmin/vendor/jquery/jquery.min.js"></script>
+    <script src="~/sbadmin/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+    @await Component.InvokeAsync("Notyf")
+</body>
+
+</html>

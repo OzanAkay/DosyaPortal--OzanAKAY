@@ -1,0 +1,93 @@
+@model List<FileItemModel>
+@{
+	Layout = "_LayoutUser";
+	var folders = (List<FolderModel>)ViewBag.Folders;
+}
+
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+	<h1 class="h3 mb-0 text-gray-800">Dosyalarım</h1>
+	<div>
+		<a asp-action="FolderAdd" class="btn btn-outline-success"><i class="fas fa-folder-plus mr-1"></i> Yeni Klasör</a>
+		<a asp-action="Upload" asp-route-folderId="@ViewBag.FolderId" class="btn btn-success"><i class="fas fa-upload mr-1"></i> Dosya Yükle</a>
+	</div>
+</div>
+
+<!-- Klasörler -->
+<div class="row">
+	@foreach (var folder in folders)
+	{
+		<div class="col-xl-3 col-md-6 mb-4">
+			<div class="card @(ViewBag.FolderId == folder.Id ? "border-left-primary" : "border-left-success") shadow h-100 py-2">
+				<div class="card-body">
+					<div class="row no-gutters align-items-center">
+						<div class="col mr-2">
+							<a asp-action="Index" asp-route-folderId="@folder.Id" class="font-weight-bold text-gray-800">@folder.Name</a>
+							<div class="text-xs text-muted">@folder.FileCount dosya</div>
+						</div>
+						<div class="col-auto">
+							<a asp-action="FolderUpdate" asp-route-id="@folder.Id" class="text-primary mr-2" title="Düzenle"><i class="fas fa-edit"></i></a>
+							<a asp-action="FolderDelete" asp-route-id="@folder.Id" class="text-danger" title="Sil"><i class="fas fa-trash-alt"></i></a>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	}
+	@if (folders.Count == 0)
+	{
+		<div class="col-md-12 mb-4"><div class="alert alert-info">Henüz klasörünüz yok. Dosya yüklemek için önce bir klasör oluşturun.</div></div>
+	}
+</div>
+
+<!-- Dosyalar -->
+<div class="row">
+	<div class="col-md-12">
+		<div class="card">
+			<div class="card-header">
+				<h3>
+					@if (ViewBag.FolderName != null)
+					{
+						<span>@ViewBag.FolderName</span>
+						<a asp-action="Index" class="btn btn-outline-secondary btn-sm ml-2">Tüm Dosyalar</a>
+					}
+					else
+					{
+						<span>Tüm Dosyalar</span>
+					}
+				</h3>
+			</div>
+			<div class="card-body">
+				<table class="table table-hover">
+					<thead>
+						<tr>
+							<th>Adı</th>
+							<th>Klasör</th>
+							<th>Boyut</th>
+							<th>Yüklenme Tarihi</th>
+							<th>İşlemler</th>
+						</tr>
+					</thead>
+					<tbody>
+						@foreach (var fileItem in Model)
+						{
+							<tr>
+								<td>@fileItem.Name@fileItem.Extension</td>
+								<td>@fileItem.FolderName</td>
+								<td>@(fileItem.Size >= 1048576 ? (fileItem.Size / 1048576.0).ToString("0.0") + " MB" : (fileItem.Size / 1024.0).ToString("0.0") + " KB")</td>
+								<td>@fileItem.Created.ToString("dd.MM.yyyy HH:mm")</td>
+								<td>
+									<a href="~/uploads/@fileItem.FileUrl" download="@(fileItem.Name + fileItem.Extension)" class="btn btn-outline-success btn-sm">İndir</a>
+									<a asp-action="Rename" asp-route-id="@fileItem.Id" class="btn btn-outline-primary btn-sm">Yeniden Adlandır</a>
+									<form asp-action="Trash" asp-route-id="@fileItem.Id" method="post" class="d-inline">
+										<input type="submit" value="Çöpe At" class="btn btn-outline-danger btn-sm" />
+									</form>
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+			<div class="card-footer">Toplam Dosya Sayısı : @Model.Count</div>
+		</div>
+	</div>
+</div>

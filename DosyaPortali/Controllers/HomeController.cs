@@ -58,12 +58,12 @@ namespace DosyaPortali.Controllers
 
             if (signInResult.Succeeded)
             {
-                // Admin yönetim paneline, üye ana sayfaya gider
+                // Admin yönetim paneline, diğerleri kullanıcı paneline gider
                 if (await _userManager.IsInRoleAsync(user, "Admin"))
                 {
                     return RedirectToAction("Index", "Admin");
                 }
-                return RedirectToAction("Index", "Home");
+                return RedirectToAction("Index", "Panel");
             }
             if (signInResult.IsLockedOut)
             {

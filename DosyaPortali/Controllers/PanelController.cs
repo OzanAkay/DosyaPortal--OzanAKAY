@@ -1,0 +1,439 @@
+using AspNetCoreHero.ToastNotification.Abstractions;
+using AutoMapper;
+using DosyaPortali.Models;
+using DosyaPortali.Repositories;
+using DosyaPortali.ViewModels;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.Extensions.FileProviders;
+
+namespace DosyaPortali.Controllers
+{
+    // Üye arayüzü: giriş yapan herkes (Admin ve Uye) kendi dosyalarını yönetir
+    [Authorize]
+    public class PanelController : Controller
+    {
+        private readonly FileItemRepository _fileItemRepository;
+        private readonly FolderRepository _folderRepository;
+        private readonly FileTypeRepository _fileTypeRepository;
+        private readonly IMapper _mapper;
+        private readonly INotyfService _notyf;
+        private readonly UserManager<AppUser> _userManager;
+        private readonly IFileProvider _fileProvider;
+        private readonly IConfiguration _config;
+
+        public PanelController(FileItemRepository fileItemRepository, FolderRepository folderRepository, FileTypeRepository fileTypeRepository, IMapper mapper, INotyfService notyf, UserManager<AppUser> userManager, IFileProvider fileProvider, IConfiguration config)
+        {
+            _fileItemRepository = fileItemRepository;
+            _folderRepository = folderRepository;
+            _fileTypeRepository = fileTypeRepository;
+            _mapper = mapper;
+            _notyf = notyf;
+            _userManager = userManager;
+            _fileProvider = fileProvider;
+            _config = config;
+        }
+
+        // Giriş yapan kullanıcının Id'si
+        private string CurrentUserId()
+        {
+            return _userManager.GetUserId(User);
+        }
+
+        // Kullanıcının bütün dosyalarının toplam boyutu (çöp kutusundakiler dahil: kalıcı silinince yer açılır)
+        private long UsedSize()
+        {
+            var userId = CurrentUserId();
+            var fileItems = _fileItemRepository.Where(s => s.UserId == userId).ToList();
+            long totalSize = 0;
+            foreach (var fileItem in fileItems)
+            {
+                totalSize += fileItem.Size;
+            }
+            return totalSize;
+        }
+
+        // Sol menüdeki kota göstergesinin bilgileri
+        private void QuotaInfo()
+        {
+            ViewBag.UsedSize = UsedSize();
+            ViewBag.QuotaMB = _config.GetValue<int>("AppSettings:QuotaMB");
+        }
+
+        // Klasör dropdown'u: yalnız kendi klasörleri
+        private void FolderList()
+        {
+            var userId = CurrentUserId();
+            var folders = _folderRepository.Where(s => s.UserId == userId).ToList();
+            ViewBag.Folders = folders.Select(x => new SelectListItem
+            {
+                Text = x.Name,
+                Value = x.Id.ToString()
+            }).ToList();
+        }
+
+        // wwwroot/uploads klasörünün diskteki yolu
+        private string UploadsPath()
+        {
+            var rootFolder = _fileProvider.GetDirectoryContents("wwwroot");
+            return rootFolder.First(x => x.Name == "uploads").PhysicalPath;
+        }
+
+        // Başkasının (veya olmayan) kaydına erişim denemesi
+        private IActionResult NoPermission()
+        {
+            _notyf.Error("Bu İşlem İçin Yetkiniz Yok!");
+            return RedirectToAction("Index");
+        }
+
+        // Dosyalarım: üstte klasörler, altta (çöpte olmayan) dosyalar; folderId verilirse o klasörün dosyaları
+        public async Task<IActionResult> Index(int? folderId)
+        {
+            var userId = CurrentUserId();
+            if (folderId != null)
+            {
+                var folder = await _folderRepository.GetByIdAsync(folderId.Value);
+                if (folder == null || folder.UserId != userId)
+                {
+                    return NoPermission();
+                }
+                ViewBag.FolderName = folder.Name;
+            }
+
+            var folders = _folderRepository.Where(s => s.UserId == userId).ToList();
+            var folderModels = _mapper.Map<List<FolderModel>>(folders);
+            foreach (var folderModel in folderModels)
+            {
+                folderModel.FileCount = _fileItemRepository.Where(s => s.FolderId == folderModel.Id && s.IsDeleted == false).Count();
+            }
+            ViewBag.Folders = folderModels;
+            ViewBag.FolderId = folderId;
+
+            var fileItems = _fileItemRepository.Where(s => s.UserId == userId && s.IsDeleted == false).ToList();
+            if (folderId != null)
+            {
+                fileItems = fileItems.Where(s => s.FolderId == folderId).ToList();
+            }
+            var fileItemModels = _mapper.Map<List<FileItemModel>>(fileItems);
+            foreach (var fileItem in fileItemModels)
+            {
+                fileItem.FolderName = folders.First(x => x.Id == fileItem.FolderId).Name;
+            }
+            QuotaInfo();
+            return View(fileItemModels);
+        }
+
+        public IActionResult FolderAdd()
+        {
+            QuotaInfo();
+            return View(new FolderModel { IsActive = true });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> FolderAdd(FolderModel model)
+        {
+            QuotaInfo();
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+            // Aynı ad yalnız kendi klasörlerinde aranır
+            var userId = CurrentUserId();
+            if (_folderRepository.Where(s => s.Name == model.Name && s.UserId == userId).Count() > 0)
+            {
+                _notyf.Error("Girilen Klasör Adı Kayıtlıdır!");
+                return View(model);
+            }
+
+            var folder = _mapper.Map<Folder>(model);
+            folder.UserId = userId;
+            folder.IsActive = true;
+            folder.Created = DateTime.Now;
+            folder.Updated = DateTime.Now;
+            await _folderRepository.AddAsync(folder);
+            _notyf.Success("Klasör Eklendi.");
+            return RedirectToAction("Index");
+        }
+
+        public async Task<IActionResult> FolderUpdate(int id)
+        {
+            var folder = await _folderRepository.GetByIdAsync(id);
+            if (folder == null || folder.UserId != CurrentUserId())
+            {
+                return NoPermission();
+            }
+            var folderModel = _mapper.Map<FolderModel>(folder);
+            QuotaInfo();
+            return View(folderModel);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> FolderUpdate(FolderModel model)
+        {
+            var folder = await _folderRepository.GetByIdAsync(model.Id);
+            if (folder == null || folder.UserId != CurrentUserId())
+            {
+                return NoPermission();
+            }
+            QuotaInfo();
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+            // Kendi klasörlerinde, kendisi hariç aynı adlı klasör var mı?
+            if (_folderRepository.Where(s => s.Name == model.Name && s.UserId == folder.UserId && s.Id != model.Id).Count() > 0)
+            {
+                _notyf.Error("Girilen Klasör Adı Kayıtlıdır!");
+                return View(model);
+            }
+
+            folder.Name = model.Name;
+            folder.Updated = DateTime.Now;
+            await _folderRepository.UpdateAsync(folder);
+            _notyf.Success("Klasör Güncellendi.");
+            return RedirectToAction("Index");
+        }
+
+        public async Task<IActionResult> FolderDelete(int id)
+        {
+            var folder = await _folderRepository.GetByIdAsync(id);
+            if (folder == null || folder.UserId != CurrentUserId())
+            {
+                return NoPermission();
+            }
+            var folderModel = _mapper.Map<FolderModel>(folder);
+            QuotaInfo();
+            return View(folderModel);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> FolderDelete(FolderModel model)
+        {
+            var folder = await _folderRepository.GetByIdAsync(model.Id);
+            if (folder == null || folder.UserId != CurrentUserId())
+            {
+                return NoPermission();
+            }
+            // İçinde dosya (çöp kutusundakiler dahil) olan klasör silinmez
+            if (_fileItemRepository.Where(s => s.FolderId == model.Id).Count() > 0)
+            {
+                _notyf.Error("İçinde Dosya Bulunan Klasör Silinemez! (Çöp Kutusu Dahil)");
+                return RedirectToAction("Index");
+            }
+
+            await _folderRepository.DeleteAsync(model.Id);
+            _notyf.Success("Klasör Silindi.");
+            return RedirectToAction("Index");
+        }
+
+        public IActionResult Upload(int? folderId)
+        {
+            FolderList();
+            QuotaInfo();
+            // Klasör sayfasından gelindiyse o klasör seçili gelir
+            var model = new FileItemModel();
+            if (folderId != null)
+            {
+                model.FolderId = folderId.Value;
+            }
+            return View(model);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Upload(FileItemModel model)
+        {
+            FolderList();
+            QuotaInfo();
+            if (!ModelState.IsValid)
+            {
+                // Çok büyük dosyada (~28 MB üstü) form okunamaz, ModelState geçersiz olur
+                _notyf.Error("Dosya Yüklenemedi! Dosya Boyutunu Kontrol Ediniz.");
+                return View(model);
+            }
+            if (model.FolderId == 0)
+            {
+                _notyf.Error("Klasör Seçiniz!");
+                return View(model);
+            }
+            // Seçilen klasör kendi klasörü mü?
+            var folder = await _folderRepository.GetByIdAsync(model.FolderId);
+            if (folder == null || folder.UserId != CurrentUserId())
+            {
+                return NoPermission();
+            }
+            if (model.UploadFile == null)
+            {
+                _notyf.Error("Yüklenecek Dosyayı Seçiniz!");
+                return View(model);
+            }
+
+            // Uzantı FileTypes tablosunda var ve izinli (aktif) mi?
+            var extension = Path.GetExtension(model.UploadFile.FileName).ToLower();
+            if (_fileTypeRepository.Where(s => s.Extension == extension && s.IsActive).Count() == 0)
+            {
+                _notyf.Error("Bu Dosya Türüne İzin Verilmiyor! (" + extension + ")");
+                return View(model);
+            }
+
+            // Boyut sınırı appsettings'ten okunur (MB)
+            var maxSizeMB = _config.GetValue<int>("AppSettings:MaxFileSizeMB");
+            if (model.UploadFile.Length > maxSizeMB * 1024L * 1024L)
+            {
+                _notyf.Error("Dosya Boyutu " + maxSizeMB + " MB Sınırını Aşamaz!");
+                return View(model);
+            }
+
+            // Kota: kullanılan alan (çöp dahil) + yeni dosya, kotayı aşamaz
+            var quotaMB = _config.GetValue<int>("AppSettings:QuotaMB");
+            var usedSize = UsedSize();
+            if (usedSize + model.UploadFile.Length > quotaMB * 1024L * 1024L)
+            {
+                var freeMB = (quotaMB * 1024L * 1024L - usedSize) / 1048576.0;
+                _notyf.Error("Kota Aşıldı! Kalan Alan: " + freeMB.ToString("0.0") + " MB");
+                return View(model);
+            }
+
+            // Ad boş bırakılmışsa yüklenen dosyanın adı (uzantısız) kullanılır
+            if (string.IsNullOrWhiteSpace(model.Name))
+            {
+                model.Name = Path.GetFileNameWithoutExtension(model.UploadFile.FileName);
+            }
+
+            // Dosyayı Guid adla wwwroot/uploads'a kaydet
+            var filename = Guid.NewGuid().ToString() + extension;
+            var filePath = Path.Combine(UploadsPath(), filename);
+            using (var stream = new FileStream(filePath, FileMode.Create))
+            {
+                model.UploadFile.CopyTo(stream);
+            }
+
+            var fileItem = new FileItem();
+            fileItem.Name = model.Name;
+            fileItem.FileUrl = filename;
+            fileItem.Extension = extension;
+            fileItem.Size = model.UploadFile.Length;
+            fileItem.FolderId = model.FolderId;
+            fileItem.UserId = CurrentUserId();
+            fileItem.IsActive = true;
+            fileItem.Created = DateTime.Now;
+            fileItem.Updated = DateTime.Now;
+            await _fileItemRepository.AddAsync(fileItem);
+            _notyf.Success("Dosya Yüklendi.");
+            return RedirectToAction("Index", new { folderId = model.FolderId });
+        }
+
+        public async Task<IActionResult> Rename(int id)
+        {
+            var fileItem = await _fileItemRepository.GetByIdAsync(id);
+            if (fileItem == null || fileItem.UserId != CurrentUserId() || fileItem.IsDeleted)
+            {
+                return NoPermission();
+            }
+            var fileItemModel = _mapper.Map<FileItemModel>(fileItem);
+            FolderList();
+            QuotaInfo();
+            return View(fileItemModel);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Rename(FileItemModel model)
+        {
+            var fileItem = await _fileItemRepository.GetByIdAsync(model.Id);
+            if (fileItem == null || fileItem.UserId != CurrentUserId() || fileItem.IsDeleted)
+            {
+                return NoPermission();
+            }
+            // Taşınacak klasör de kendi klasörü olmalı
+            var folder = await _folderRepository.GetByIdAsync(model.FolderId);
+            if (folder == null || folder.UserId != CurrentUserId())
+            {
+                return NoPermission();
+            }
+
+            // Ad boş gelirse eski ad korunur
+            if (!string.IsNullOrWhiteSpace(model.Name))
+            {
+                fileItem.Name = model.Name;
+            }
+            fileItem.FolderId = model.FolderId;
+            fileItem.Updated = DateTime.Now;
+            await _fileItemRepository.UpdateAsync(fileItem);
+            _notyf.Success("Dosya Güncellendi.");
+            return RedirectToAction("Index");
+        }
+
+        // Çöpe at: dosya silinmez, IsDeleted işaretlenir (geri alınabilir)
+        [HttpPost]
+        public async Task<IActionResult> Trash(int id)
+        {
+            var fileItem = await _fileItemRepository.GetByIdAsync(id);
+            if (fileItem == null || fileItem.UserId != CurrentUserId())
+            {
+                return NoPermission();
+            }
+            fileItem.IsDeleted = true;
+            fileItem.Updated = DateTime.Now;
+            await _fileItemRepository.UpdateAsync(fileItem);
+            _notyf.Success("Dosya Çöp Kutusuna Taşındı.");
+            return RedirectToAction("Index");
+        }
+
+        public IActionResult TrashList()
+        {
+            var userId = CurrentUserId();
+            var fileItems = _fileItemRepository.Where(s => s.UserId == userId && s.IsDeleted == true).ToList();
+            var fileItemModels = _mapper.Map<List<FileItemModel>>(fileItems);
+            QuotaInfo();
+            return View(fileItemModels);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Restore(int id)
+        {
+            var fileItem = await _fileItemRepository.GetByIdAsync(id);
+            if (fileItem == null || fileItem.UserId != CurrentUserId())
+            {
+                return NoPermission();
+            }
+            fileItem.IsDeleted = false;
+            fileItem.Updated = DateTime.Now;
+            await _fileItemRepository.UpdateAsync(fileItem);
+            _notyf.Success("Dosya Geri Yüklendi.");
+            return RedirectToAction("TrashList");
+        }
+
+        public async Task<IActionResult> DeletePermanent(int id)
+        {
+            var fileItem = await _fileItemRepository.GetByIdAsync(id);
+            if (fileItem == null || fileItem.UserId != CurrentUserId())
+            {
+                return NoPermission();
+            }
+            var fileItemModel = _mapper.Map<FileItemModel>(fileItem);
+            QuotaInfo();
+            return View(fileItemModel);
+        }
+
+        // Kalıcı sil: diskten ve veritabanından (paylaşım kayıtları cascade ile silinir)
+        [HttpPost]
+        public async Task<IActionResult> DeletePermanent(FileItemModel model)
+        {
+            var fileItem = await _fileItemRepository.GetByIdAsync(model.Id);
+            if (fileItem == null || fileItem.UserId != CurrentUserId())
+            {
+                return NoPermission();
+            }
+            await _fileItemRepository.DeleteAsync(model.Id);
+
+            var filePath = Path.Combine(UploadsPath(), fileItem.FileUrl);
+            if (System.IO.File.Exists(filePath))
+            {
+                System.IO.File.Delete(filePath);
+            }
+            _notyf.Success("Dosya Kalıcı Olarak Silindi.");
+            return RedirectToAction("TrashList");
+        }
+    }
+}

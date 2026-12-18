@@ -1,0 +1,73 @@
+@inject IConfiguration Configuration
+@{
+    // Kota göstergesi: ViewBag boş gelirse 0 / appsettings'teki kota gösterilir (sayfa çökmez)
+    long usedSize = ViewBag.UsedSize ?? 0L;
+    int quotaMB = ViewBag.QuotaMB ?? Configuration.GetValue<int>("AppSettings:QuotaMB");
+    double usedMB = usedSize / 1048576.0;
+    int percent = quotaMB > 0 ? (int)(usedMB * 100 / quotaMB) : 0;
+    // Doluluk %80 üstü sarı, %95 üstü kırmızı
+    string barColor = "bg-success";
+    if (percent > 95)
+    {
+        barColor = "bg-danger";
+    }
+    else if (percent > 80)
+    {
+        barColor = "bg-warning";
+    }
+}
+<ul class="navbar-nav bg-gradient-success sidebar sidebar-dark accordion" id="accordionSidebar">
+
+    <!-- Sidebar - Brand -->
+    <a class="sidebar-brand d-flex align-items-center justify-content-center" asp-controller="Panel" asp-action="Index">
+        <div class="sidebar-brand-icon">
+            <i class="fas fa-folder-open"></i>
+        </div>
+        <div class="sidebar-brand-text mx-3">Dosya Portalı</div>
+    </a>
+
+    <!-- Divider -->
+    <hr class="sidebar-divider my-0">
+
+    <li class="nav-item">
+        <a class="nav-link" asp-controller="Panel" asp-action="Index">
+            <i class="fas fa-fw fa-folder-open"></i>
+            <span>Dosyalarım</span>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" asp-controller="Panel" asp-action="TrashList">
+            <i class="fas fa-fw fa-trash"></i>
+            <span>Çöp Kutusu</span>
+        </a>
+    </li>
+
+    @if (User.IsInRole("Admin"))
+    {
+        <hr class="sidebar-divider">
+        <li class="nav-item">
+            <a class="nav-link" asp-controller="Admin" asp-action="Index">
+                <i class="fas fa-fw fa-tachometer-alt"></i>
+                <span>Yönetim Paneli</span>
+            </a>
+        </li>
+    }
+
+    <!-- Divider -->
+    <hr class="sidebar-divider d-none d-md-block">
+
+    <!-- Kota göstergesi -->
+    <div class="sidebar-card">
+        <div class="sidebar-card-title mb-2"><i class="fas fa-hdd mr-1"></i> Depolama</div>
+        <div class="progress w-100 mb-2">
+            <div class="progress-bar @barColor" role="progressbar" style="width: @(percent > 100 ? 100 : percent)%"></div>
+        </div>
+        <div>@usedMB.ToString("0.0") MB / @quotaMB MB</div>
+    </div>
+
+    <!-- Sidebar Toggler (Sidebar) -->
+    <div class="text-center d-none d-md-inline">
+        <button class="rounded-circle border-0" id="sidebarToggle"></button>
+    </div>
+
+</ul>

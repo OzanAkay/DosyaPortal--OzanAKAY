@@ -50,13 +50,21 @@
                 <span>Yetkiler</span>
             </a>
         </li>
+
+        <hr class="sidebar-divider">
+        <li class="nav-item">
+            <a class="nav-link" asp-controller="Panel" asp-action="Index">
+                <i class="fas fa-fw fa-exchange-alt"></i>
+                <span>Kullanıcı Paneline Geç</span>
+            </a>
+        </li>
     }
     else
     {
         <li class="nav-item">
-            <a class="nav-link" asp-controller="Home" asp-action="Index">
-                <i class="fas fa-fw fa-home"></i>
-                <span>Ana Sayfa</span>
+            <a class="nav-link" asp-controller="Panel" asp-action="Index">
+                <i class="fas fa-fw fa-folder-open"></i>
+                <span>Dosyalarım</span>
             </a>
         </li>
     }
