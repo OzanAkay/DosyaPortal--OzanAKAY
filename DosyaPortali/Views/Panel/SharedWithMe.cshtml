@@ -24,10 +24,10 @@
 							<tr>
 								<td>@share.FileName@share.Extension</td>
 								<td>@share.OwnerName</td>
-								<td>@(share.Size >= 1048576 ? (share.Size / 1048576.0).ToString("0.0") + " MB" : (share.Size / 1024.0).ToString("0.0") + " KB")</td>
-								<td>@share.Created.ToString("dd.MM.yyyy HH:mm")</td>
-								<td>
-									<a href="~/uploads/@share.FileUrl" download="@(share.FileName + share.Extension)" class="btn btn-outline-success btn-sm">İndir</a>
+								<td class="text-nowrap">@(share.Size >= 1048576 ? (share.Size / 1048576.0).ToString("0.0") + " MB" : (share.Size / 1024.0).ToString("0.0") + " KB")</td>
+								<td class="text-nowrap">@share.Created.ToString("dd.MM.yyyy HH:mm")</td>
+								<td class="text-nowrap">
+									<a href="~/uploads/@share.FileUrl" download="@(share.FileName + share.Extension)" class="btn btn-outline-success btn-sm" title="İndir"><i class="fas fa-download"></i></a>
 								</td>
 							</tr>
 						}

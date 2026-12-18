@@ -23,13 +23,13 @@
 						{
 							<tr>
 								<td>@fileItem.Name@fileItem.Extension</td>
-								<td>@(fileItem.Size >= 1048576 ? (fileItem.Size / 1048576.0).ToString("0.0") + " MB" : (fileItem.Size / 1024.0).ToString("0.0") + " KB")</td>
-								<td>@fileItem.Updated.ToString("dd.MM.yyyy HH:mm")</td>
-								<td>
+								<td class="text-nowrap">@(fileItem.Size >= 1048576 ? (fileItem.Size / 1048576.0).ToString("0.0") + " MB" : (fileItem.Size / 1024.0).ToString("0.0") + " KB")</td>
+								<td class="text-nowrap">@fileItem.Updated.ToString("dd.MM.yyyy HH:mm")</td>
+								<td class="text-nowrap">
 									<form asp-action="Restore" asp-route-id="@fileItem.Id" method="post" class="d-inline">
-										<input type="submit" value="Geri Yükle" class="btn btn-outline-success btn-sm" />
+										<button type="submit" class="btn btn-outline-success btn-sm" title="Geri Yükle"><i class="fas fa-undo"></i></button>
 									</form>
-									<a asp-action="DeletePermanent" asp-route-id="@fileItem.Id" class="btn btn-outline-danger btn-sm">Kalıcı Sil</a>
+									<a asp-action="DeletePermanent" asp-route-id="@fileItem.Id" class="btn btn-outline-danger btn-sm" title="Kalıcı Sil"><i class="fas fa-trash-alt"></i></a>
 								</td>
 							</tr>
 						}

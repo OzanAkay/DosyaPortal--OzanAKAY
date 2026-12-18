@@ -27,14 +27,14 @@
 								<td>@fileItem.Name@fileItem.Extension</td>
 								<td>@fileItem.FolderName</td>
 								<td>@fileItem.OwnerName</td>
-								<td>@(fileItem.Size >= 1048576 ? (fileItem.Size / 1048576.0).ToString("0.0") + " MB" : (fileItem.Size / 1024.0).ToString("0.0") + " KB")</td>
-								<td>@fileItem.Created.ToString("dd.MM.yyyy HH:mm")</td>
-								<td>
-									<a href="~/uploads/@fileItem.FileUrl" download="@(fileItem.Name + fileItem.Extension)" class="btn btn-outline-success">İndir</a>
+								<td class="text-nowrap">@(fileItem.Size >= 1048576 ? (fileItem.Size / 1048576.0).ToString("0.0") + " MB" : (fileItem.Size / 1024.0).ToString("0.0") + " KB")</td>
+								<td class="text-nowrap">@fileItem.Created.ToString("dd.MM.yyyy HH:mm")</td>
+								<td class="text-nowrap">
+									<a href="~/uploads/@fileItem.FileUrl" download="@(fileItem.Name + fileItem.Extension)" class="btn btn-outline-success btn-sm" title="İndir"><i class="fas fa-download"></i></a>
 								</td>
-								<td>
-									<a asp-action="Update" asp-route-id="@fileItem.Id" class="btn btn-outline-primary">Düzenle</a>
-									<a asp-action="Delete" asp-route-id="@fileItem.Id" class="btn btn-outline-danger">Sil</a>
+								<td class="text-nowrap">
+									<a asp-action="Update" asp-route-id="@fileItem.Id" class="btn btn-outline-primary btn-sm" title="Düzenle"><i class="fas fa-edit"></i></a>
+									<a asp-action="Delete" asp-route-id="@fileItem.Id" class="btn btn-outline-danger btn-sm" title="Sil"><i class="fas fa-trash"></i></a>
 								</td>
 							</tr>
 						}
