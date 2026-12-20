@@ -10,6 +10,8 @@ Drive, Dropbox ve OneDrive'dan esinlenen; üyelerin dosyalarını klasörlerde s
 ![SignalR](https://img.shields.io/badge/SignalR-7.0-0078D4)
 ![Bootstrap 4.6](https://img.shields.io/badge/Bootstrap-4.6-7952B3?logo=bootstrap&logoColor=white)
 
+[![YouTube](https://img.shields.io/badge/YouTube-Tan%C4%B1t%C4%B1m%20Videosu-FF0000?logo=youtube&logoColor=white)](https://youtu.be/Vz5s1-HV_nQ)
+
 <p align="center">
   <a href="docs/img/dosyalarim.png"><img src="docs/img/dosyalarim.png" width="49%" alt="Üye paneli: Dosyalarım"></a>
   <a href="docs/img/signalr.png"><img src="docs/img/signalr.png" width="49%" alt="Yönetim paneli: SignalR ile canlı güncelleme"></a>
@@ -17,7 +19,9 @@ Drive, Dropbox ve OneDrive'dan esinlenen; üyelerin dosyalarını klasörlerde s
 
 ## Tanıtım videosu
 
-> 🎬 Video linki eklenecek.
+[![Dosya Yönetim Portalı – Tanıtım Videosu](https://img.youtube.com/vi/Vz5s1-HV_nQ/maxresdefault.jpg)](https://youtu.be/Vz5s1-HV_nQ)
+
+▶ [Tanıtım videosunu YouTube'da izleyin (4:30)](https://youtu.be/Vz5s1-HV_nQ)
 
 ## İçindekiler
 
